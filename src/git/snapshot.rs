@@ -215,6 +215,9 @@ pub fn save_snapshot_to_dir(dir: &Path, snap: &FleetSnapshot) -> Result<PathBuf,
 /// Load all persisted snapshots belonging to `repo_root` from `dir`, sorted newest-first.
 pub fn load_snapshots_for_repo(dir: &Path, repo_root: &Path) -> Vec<FleetSnapshot> {
     let key = normalize_repo_key(repo_root).to_string_lossy().into_owned();
+    let canon_key = std::fs::canonicalize(repo_root)
+        .ok()
+        .map(|p| normalize_repo_key(&p).to_string_lossy().into_owned());
     let Ok(rd) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
@@ -230,7 +233,7 @@ pub fn load_snapshots_for_repo(dir: &Path, repo_root: &Path) -> Vec<FleetSnapsho
         let Ok(snap) = serde_json::from_str::<FleetSnapshot>(&raw) else {
             continue;
         };
-        if snap.repo_key == key {
+        if snap.repo_key == key || canon_key.as_deref() == Some(snap.repo_key.as_str()) {
             snaps.push(snap);
         }
     }

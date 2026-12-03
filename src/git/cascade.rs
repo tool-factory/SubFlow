@@ -377,22 +377,15 @@ fn stage_and_commit_non_submodule_dirty(
     Ok(())
 }
 
-/// Detect drifted direct child submodule paths using `git submodule status`, falling back to
-/// pure native Git builtins (`ls-tree` + child `rev-parse HEAD`) if `sh.exe` is restricted.
+/// Detect drifted direct child submodule paths using pure native Git builtins
+/// (`ls-tree` + child `rev-parse HEAD`).
+///
+/// Using native builtins avoids spawning `sh.exe` via `git submodule status` and works reliably
+/// even when a gitlink is populated on disk before `git submodule init`.
 fn detect_drifted_child_paths(
     parent_repo: &Path,
     direct_children: &[(String, String)],
 ) -> Result<Vec<String>, GitError> {
-    let allowed: HashSet<&str> = direct_children
-        .iter()
-        .map(|(_, rel)| rel.as_str())
-        .collect();
-    if let Ok(out) = run_git_readonly(parent_repo, ["submodule", "status"])
-        && out.success()
-    {
-        return Ok(parse_drifted_submodule_paths(&out.stdout, &allowed));
-    }
-
     let ls_out = run_git_readonly_checked(parent_repo, ["ls-tree", "-r", "-z", "HEAD"])?;
     let mut recorded: HashMap<String, String> = HashMap::new();
     for record in ls_out.split('\0') {
@@ -406,6 +399,9 @@ fn detect_drifted_child_paths(
     let mut drifted = Vec::new();
     for (_, rel) in direct_children {
         let norm = normalize_rel(rel);
+        let Some(rec_sha) = recorded.get(&norm) else {
+            continue;
+        };
         let child_dir = parent_repo.join(&norm);
         if !child_dir.join(".git").exists() {
             continue;
@@ -415,7 +411,6 @@ fn detect_drifted_child_paths(
             continue;
         }
         let live_sha = head_out.stdout.trim();
-        let rec_sha = recorded.get(&norm).map(String::as_str).unwrap_or("");
         if !live_sha.is_empty() && live_sha != rec_sha {
             drifted.push(norm);
         }
@@ -423,58 +418,6 @@ fn detect_drifted_child_paths(
     drifted.sort();
     drifted.dedup();
     Ok(drifted)
-}
-
-/// Parse non-recursive `git submodule status` stdout and return normalized relative paths
-/// of direct child submodules with `+` pointer drift that belong to `allowed_rel_paths`.
-fn parse_drifted_submodule_paths(
-    status_stdout: &str,
-    allowed_rel_paths: &HashSet<&str>,
-) -> Vec<String> {
-    let mut drifted = Vec::new();
-    let mut seen = HashSet::new();
-
-    for line in status_stdout.lines() {
-        let Some(rest) = line.strip_prefix('+') else {
-            continue;
-        };
-        let rest = rest.trim();
-        let Some((_sha, path_and_desc)) = rest.split_once(' ') else {
-            continue;
-        };
-        let path_and_desc = path_and_desc.trim();
-        let exact = normalize_rel(path_and_desc);
-
-        let matched = if allowed_rel_paths.contains(exact.as_str()) {
-            Some(exact)
-        } else if let Some(&found) = allowed_rel_paths.iter().find(|&&rel| {
-            path_and_desc
-                .strip_prefix(rel)
-                .is_some_and(|tail| tail.starts_with(" (") && tail.ends_with(')'))
-        }) {
-            Some(found.to_string())
-        } else if path_and_desc.ends_with(')')
-            && let Some((path_part, _)) = path_and_desc.rsplit_once(" (")
-        {
-            let norm = normalize_rel(path_part);
-            if allowed_rel_paths.contains(norm.as_str()) {
-                Some(norm)
-            } else {
-                None
-            }
-        } else {
-            None
-        };
-
-        if let Some(path) = matched
-            && seen.insert(path.clone())
-        {
-            drifted.push(path);
-        }
-    }
-
-    drifted.sort();
-    drifted
 }
 
 /// Execute a bottom-up atomic commit & push cascade from deepest submodules up to root.
@@ -1395,22 +1338,44 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_drifted_submodule_paths() {
-        let sample = "\
-+a1b2c3d4e5f6789012345678901234567890abcd libs/core (v1.0-1-ga1b2c3d)
- 1111111111111111111111111111111111111111 libs/clean (v1.0)
--0000000000000000000000000000000000000000 libs/uninit
-+2222222222222222222222222222222222222222 libs/unselected (heads/main)
-+3333333333333333333333333333333333333333 libs/no desc
-";
-        let allowed: HashSet<&str> = ["libs/core", "libs/clean", "libs/no desc"]
-            .into_iter()
-            .collect();
-        let drifted = parse_drifted_submodule_paths(sample, &allowed);
-        assert_eq!(
-            drifted,
-            vec!["libs/core".to_string(), "libs/no desc".to_string()]
-        );
+    fn test_detect_drifted_child_paths_filters_to_selected_and_drifted() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("root");
+        let sub_a = root.join("libs/core");
+        let sub_b = root.join("libs/clean");
+        let sub_c = root.join("libs/unselected");
+        for dir in [&root, &sub_a, &sub_b, &sub_c] {
+            std::fs::create_dir_all(dir).unwrap();
+            run_git_checked(dir, ["init", "-b", "main"]).unwrap();
+            run_git_checked(dir, ["config", "user.name", "SubFlow"]).unwrap();
+            run_git_checked(dir, ["config", "user.email", "t@subflow.local"]).unwrap();
+            run_git_checked(dir, ["config", "commit.gpgsign", "false"]).unwrap();
+        }
+        for (dir, f) in [(&sub_a, "a.txt"), (&sub_b, "b.txt"), (&sub_c, "c.txt")] {
+            std::fs::write(dir.join(f), "v1\n").unwrap();
+            run_git_checked(dir, ["add", "-A"]).unwrap();
+            run_git_checked(dir, ["commit", "-m", "v1"]).unwrap();
+        }
+        run_git_checked(
+            &root,
+            ["add", "--", "libs/core", "libs/clean", "libs/unselected"],
+        )
+        .unwrap();
+        run_git_checked(&root, ["commit", "-m", "root init"]).unwrap();
+
+        // Advance libs/core and libs/unselected; keep libs/clean at recorded SHA
+        for (dir, f) in [(&sub_a, "a.txt"), (&sub_c, "c.txt")] {
+            std::fs::write(dir.join(f), "v2\n").unwrap();
+            run_git_checked(dir, ["add", "-A"]).unwrap();
+            run_git_checked(dir, ["commit", "-m", "v2"]).unwrap();
+        }
+
+        let selected_children = vec![
+            ("libs/core".to_string(), "libs/core".to_string()),
+            ("libs/clean".to_string(), "libs/clean".to_string()),
+        ];
+        let drifted = detect_drifted_child_paths(&root, &selected_children).unwrap();
+        assert_eq!(drifted, vec!["libs/core".to_string()]);
     }
 
     #[test]

@@ -10244,12 +10244,17 @@ mod tests {
         run_frame(&ctx, &mut app, vec2(900.0, 640.0));
     }
 
+    fn sample_alpha_root() -> PathBuf {
+        ["repos", "alpha"].iter().collect()
+    }
+
     fn make_rich_snapshot() -> RepoSnapshot {
+        let root = sample_alpha_root();
         let nested_child = crate::git::SubmoduleNode {
             id: "libs/core/nested".into(),
             name: "nested".into(),
             rel_path: PathBuf::from("libs/core/nested"),
-            abs_path: PathBuf::from(r"C:\repos\alpha\libs\core\nested"),
+            abs_path: root.join("libs").join("core").join("nested"),
             url: "https://example.com/nested.git".into(),
             tracked_branch: Some("main".into()),
             recorded_sha: "3333333333333333333333333333333333333333".into(),
@@ -10272,7 +10277,7 @@ mod tests {
             id: "libs/core".into(),
             name: "libs/core".into(),
             rel_path: PathBuf::from("libs/core"),
-            abs_path: PathBuf::from(r"C:\repos\alpha\libs\core"),
+            abs_path: root.join("libs").join("core"),
             url: "https://example.com/core.git".into(),
             tracked_branch: Some("main".into()),
             recorded_sha: "1111111111111111111111111111111111111111".into(),
@@ -10295,7 +10300,7 @@ mod tests {
             id: "libs/ui".into(),
             name: "libs/ui".into(),
             rel_path: PathBuf::from("libs/ui"),
-            abs_path: PathBuf::from(r"C:\repos\alpha\libs\ui"),
+            abs_path: root.join("libs").join("ui"),
             url: "https://example.com/ui.git".into(),
             tracked_branch: Some("main".into()),
             recorded_sha: "2222222222222222222222222222222222222222".into(),
@@ -10318,7 +10323,7 @@ mod tests {
             id: "libs/uninit".into(),
             name: "libs/uninit".into(),
             rel_path: PathBuf::from("libs/uninit"),
-            abs_path: PathBuf::from(r"C:\repos\alpha\libs\uninit"),
+            abs_path: root.join("libs").join("uninit"),
             url: "https://example.com/uninit.git".into(),
             tracked_branch: None,
             recorded_sha: "4444444444444444444444444444444444444444".into(),
@@ -10338,7 +10343,7 @@ mod tests {
         };
 
         RepoSnapshot {
-            root_path: PathBuf::from(r"C:\repos\alpha"),
+            root_path: root,
             repo_name: "alpha".into(),
             branch: crate::git::BranchState::Branch("main".into()),
             head_sha: "aaaa111111111111111111111111111111111111".into(),
@@ -10482,8 +10487,8 @@ mod tests {
                 },
                 severity: crate::git::health::HealthSeverity::Warning,
                 submodule_id: "libs/core".into(),
-                submodule_path: PathBuf::from(r"C:\repos\alpha\libs\core"),
-                parent_repo_path: PathBuf::from(r"C:\repos\alpha"),
+                submodule_path: sample_alpha_root().join("libs").join("core"),
+                parent_repo_path: sample_alpha_root(),
                 rel_path_in_parent: "libs/core".into(),
                 title: "stale".into(),
                 detail: "stale".into(),
@@ -10615,12 +10620,12 @@ mod tests {
         // resolve_submodule_parent for direct vs nested submodule
         let (p_direct, rel_direct) =
             SubFlowApp::resolve_submodule_parent(&snap, "libs/core").unwrap();
-        assert_eq!(p_direct, PathBuf::from(r"C:\repos\alpha"));
+        assert_eq!(p_direct, sample_alpha_root());
         assert_eq!(rel_direct, "libs/core");
 
         let (p_nested, rel_nested) =
             SubFlowApp::resolve_submodule_parent(&snap, "libs/core/nested").unwrap();
-        assert_eq!(p_nested, PathBuf::from(r"C:\repos\alpha\libs\core"));
+        assert_eq!(p_nested, sample_alpha_root().join("libs").join("core"));
         assert_eq!(rel_nested, "nested");
     }
 
@@ -10682,7 +10687,7 @@ mod tests {
 
         // Focus libs/core and verify all 6 destructive Request* actions capture exact repo_path
         app.focus = FocusTarget::Submodule("libs/core".into());
-        let expected_repo = PathBuf::from(r"C:\repos\alpha\libs\core");
+        let expected_repo = sample_alpha_root().join("libs").join("core");
 
         app.handle_actions(
             &ctx,
@@ -10744,7 +10749,7 @@ mod tests {
         let ctx = Context::default();
         let mut app = make_test_app();
         app.snapshot = Some(make_rich_snapshot());
-        let root = PathBuf::from(r"C:\repos\alpha");
+        let root = sample_alpha_root();
 
         // RequestDeleteRemoteBranch opens confirm modal with exact repo_path
         app.handle_branch_worktree_actions(
@@ -10793,7 +10798,7 @@ mod tests {
         app.handle_worktree_modal_outcomes(
             &ctx,
             vec![WorktreeModalOutcome::RemoveWorktree {
-                path: PathBuf::from("C:/repos/alpha"),
+                path: PathBuf::from("repos/alpha"),
                 force: false,
                 force_locked: false,
             }],

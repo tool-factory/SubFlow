@@ -122,6 +122,17 @@ pub fn normalize_repo_key(path: &Path) -> PathBuf {
         while s.len() > 1 && s.ends_with('/') {
             s.pop();
         }
+        #[cfg(target_os = "macos")]
+        if let Some(rest) = s.strip_prefix("/private/")
+            && (rest == "var"
+                || rest.starts_with("var/")
+                || rest == "tmp"
+                || rest.starts_with("tmp/")
+                || rest == "etc"
+                || rest.starts_with("etc/"))
+        {
+            s = format!("/{rest}");
+        }
         PathBuf::from(s)
     }
 }
@@ -145,6 +156,17 @@ fn clean_display_repo_path(path: &Path) -> PathBuf {
         let mut s = stripped.replace('\\', "/");
         while s.len() > 1 && s.ends_with('/') {
             s.pop();
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(rest) = s.strip_prefix("/private/")
+            && (rest == "var"
+                || rest.starts_with("var/")
+                || rest == "tmp"
+                || rest.starts_with("tmp/")
+                || rest == "etc"
+                || rest.starts_with("etc/"))
+        {
+            s = format!("/{rest}");
         }
         PathBuf::from(s)
     }
