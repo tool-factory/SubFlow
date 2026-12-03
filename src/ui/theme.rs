@@ -1,9 +1,8 @@
 use crate::config::ThemeMode;
 use egui::{
-    Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Id, Margin,
-    Shadow, Stroke, TextStyle, Ui, Visuals, vec2,
+    Color32, Context, CornerRadius, FontDefinitions, FontFamily, FontId, Id, Margin, Shadow,
+    Stroke, TextStyle, Ui, Visuals, vec2,
 };
-use std::sync::Arc;
 
 /// Complete semantic color palette for a SubFlow visual theme.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -286,10 +285,12 @@ pub fn of(ui: &Ui) -> &'static ThemePalette {
 
 /// Load crisp native Windows system fonts (`Segoe UI Variable` + `Cascadia Mono`) if available.
 pub fn install_fonts(ctx: &Context) {
-    let mut fonts = FontDefinitions::default();
-
     #[cfg(windows)]
-    {
+    let fonts = {
+        use egui::FontData;
+        use std::sync::Arc;
+
+        let mut fonts = FontDefinitions::default();
         let ui_candidates = [
             r"C:\Windows\Fonts\SegUIVar.ttf",
             r"C:\Windows\Fonts\segoeui.ttf",
@@ -326,7 +327,11 @@ pub fn install_fonts(ctx: &Context) {
                 break;
             }
         }
-    }
+        fonts
+    };
+
+    #[cfg(not(windows))]
+    let fonts = FontDefinitions::default();
 
     ctx.set_fonts(fonts);
 }

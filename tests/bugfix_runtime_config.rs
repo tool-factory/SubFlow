@@ -295,6 +295,13 @@ fn test_config_corrupt_backup_partial_json_windows_keys_and_dismissed_builtins()
             1
         );
     }
+    #[cfg(not(windows))]
+    {
+        assert_eq!(
+            normalize_repo_key(Path::new("/tmp/myrepo/")),
+            normalize_repo_key(Path::new("/tmp/myrepo"))
+        );
+    }
     cfg2.push_recent_repo(PathBuf::from(r"C:\Dev\MyRepo\"));
     cfg2.push_recent_repo(PathBuf::from("c:/dev/myrepo"));
     cfg2.push_recent_repo(PathBuf::from(r"\\?\C:\Dev\MyRepo"));
