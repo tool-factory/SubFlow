@@ -1,0 +1,49 @@
+---
+// Zero-dependency native <dialog> screenshot lightbox
+---
+
+<dialog id="doc-shot-lightbox" class="doc-lightbox" aria-label="Expanded screenshot preview" data-pagefind-ignore>
+  <div class="doc-lightbox-bar">
+    <span id="doc-lightbox-caption"></span>
+    <button type="button" id="doc-lightbox-close" class="doc-lightbox-close">Close (Esc)</button>
+  </div>
+  <div class="doc-lightbox-body">
+    <img id="doc-lightbox-img" src="" alt="" />
+  </div>
+</dialog>
+
+<script>
+  function wireDocLightbox() {
+    const dialog = document.getElementById('doc-shot-lightbox') as HTMLDialogElement | null;
+    const imgEl = document.getElementById('doc-lightbox-img') as HTMLImageElement | null;
+    const capEl = document.getElementById('doc-lightbox-caption');
+    const closeBtn = document.getElementById('doc-lightbox-close');
+    if (!dialog || !imgEl || !capEl || !closeBtn) return;
+
+    if (dialog.dataset.wired === 'true') return;
+    dialog.dataset.wired = 'true';
+
+    document.addEventListener('click', (ev) => {
+      const target = ev.target as HTMLElement | null;
+      const trigger = target?.closest('[data-doc-shot-zoom]') as HTMLElement | null;
+      if (!trigger) return;
+
+      const imgs = Array.from(trigger.querySelectorAll('img')) as HTMLImageElement[];
+      const visible = imgs.find((i) => getComputedStyle(i).display !== 'none') || imgs[0];
+      if (!visible) return;
+
+      imgEl.src = visible.currentSrc || visible.src;
+      imgEl.alt = visible.alt;
+      capEl.textContent = trigger.getAttribute('data-caption') || visible.alt;
+      dialog.showModal();
+    });
+
+    closeBtn.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (ev) => {
+      if (ev.target === dialog) dialog.close();
+    });
+  }
+
+  wireDocLightbox();
+  document.addEventListener('astro:after-swap', wireDocLightbox);
+</script>

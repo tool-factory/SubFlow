@@ -1,0 +1,89 @@
+---
+title: SubFlow Documentation
+description: Native Rust desktop GUI for Git submodules, visual foreach workflows, Git worktrees, conflict resolution, and bottom-up fleet releases.
+template: splash
+hero:
+  title: SubFlow
+  tagline: Native Rust Git Submodule & Visual Foreach Workstation — built for deep monorepos, linked worktrees, interactive staging, and atomic fleet releases.
+  image:
+    file: ../../assets/icon.png
+    alt: SubFlow application icon
+  actions:
+    - text: Quick Start
+      link: /getting-started/quick-start/
+      icon: right-arrow
+      variant: primary
+    - text: Release Notes (v0.1.0)
+      link: /changelog/
+      icon: open-book
+      variant: secondary
+---
+
+import { Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+import FeatureMatrix from '@components/FeatureMatrix.astro';
+
+<DocShot
+  id="03-workspace-overview-foreach-split"
+  alt="SubFlow v0.1.0 workspace showing the multi-repo tab bar, recursive submodule tree, Spotlight-style foreach bar, split output view, and 8 workspace tabs"
+  caption="SubFlow v0.1.0 — multi-repo workspace tab bar, recursive submodule tree on the left, Spotlight-style foreach bar at top, and 8 dedicated workspace tabs (Ctrl+1 through Ctrl+8)."
+/>
+
+## Core Pillars of SubFlow v0.1.0
+
+<CardGrid>
+  <Card title="Fleet Worktrees & Multi-Repo Tabs" icon="rocket">
+    Open multiple repos and worktrees in isolated `WorkspaceSession` tabs, auto-branch submodules on worktree create, recycle warm caches, guard unpushed submodules, and batch-spawn coordinated fleet worktrees.
+    Explore [Multi-Repo Tabs](/workspace/multi-repo-tabs/) and [Git Worktrees](/branches-worktrees/worktrees/).
+  </Card>
+  <Card title="Topology DAG, Snapshots & Atomic Releases" icon="list-format">
+    Visualize nested submodule trees and diamond version skew on a zoomable Bezier DAG with 1-click alignment, freeze/diff/restore Fleet Snapshots, verify readiness in the Pre-Flight Gate, and ship pointers bottom-up.
+    Read [Topology & Snapshots](/submodules/topology-and-snapshots/) and [Pointer Sync & Cascade](/submodules/pointer-sync-and-cascade/).
+  </Card>
+  <Card title="Syntax-Highlighted Diffs, Rebase & Bisect" icon="pencil">
+    Review code with 11-language pure-Rust syntax highlighting, `-w` / `-U` / `Ctrl+F` search, Conventional Commit & PR Summary composers, non-TTY Visual Interactive Rebase (`--update-refs`), and Visual `git bisect` with submodule drill-down.
+    See [Changes & Staging](/git-workflows/changes-and-staging/) and [Interactive Rebase & Bisect](/git-workflows/interactive-rebase-and-bisect/).
+  </Card>
+  <Card title="Security, Large Repos & Parallel Automation" icon="magnifier">
+    Verify GPG/SSH commit signatures, inspect and toggle local Git hooks, exchange `.patch`/`git am`/`.bundle` files, configure Partial Clones, Sparse-Checkout cones & Git LFS, and run parallel Foreach pipelines or Fleet `git grep`.
+    Visit [Security, Hooks & Large Repos](/git-workflows/patches-bundles-and-security/) and [Fleet Code Search](/search/fleet-code-search/).
+  </Card>
+</CardGrid>
+
+## Build & Run in Seconds
+
+SubFlow compiles to a single native Rust desktop binary (`eframe` / `egui`) with zero Electron overhead and wraps your system `git` executable directly.
+
+<Tabs>
+  <TabItem label="Windows (PowerShell)">
+```powershell
+cargo build --release
+.\target\release\subflow.exe C:\path\to\your-repo
+```
+  </TabItem>
+  <TabItem label="macOS / Linux">
+```bash
+cargo build --release
+./target/release/subflow /path/to/your-repo
+```
+  </TabItem>
+</Tabs>
+
+Need step-by-step prerequisites or a local sandbox repo to explore safely? Continue to [Installation](/getting-started/installation/) or follow the [Quick Start](/getting-started/quick-start/).
+
+## v0.1.0 Capability Overview
+
+SubFlow delivers fast native Git execution with minimal Rust dependencies and zero metadata files injected into your repositories.
+
+<FeatureMatrix />
+
+<CardGrid>
+  <Card title="Start Using SubFlow" icon="right-arrow">
+    Open an existing repository, run a streaming recursive clone, or test every tab with the built-in sandbox generator.
+    [Go to Quick Start →](/getting-started/quick-start/)
+  </Card>
+  <Card title="Explore What's Included" icon="document">
+    Review the complete `v0.1.0` feature breakdown in the changelog or jump directly to the [Keyboard Shortcuts](/reference/keyboard-shortcuts/) reference.
+    [Read the Changelog →](/changelog/)
+  </Card>
+</CardGrid>

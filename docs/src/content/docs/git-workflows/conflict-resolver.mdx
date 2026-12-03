@@ -1,0 +1,61 @@
+---
+title: Conflict Resolver
+description: Resolve 3-way text conflicts, delete/modify tree conflicts, binary conflicts, and mode-160000 submodule gitlink conflicts, then continue or abort active Git operations.
+sidebar:
+  order: 4
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+Whenever a `merge`, `rebase`, `git am` mailbox patch apply, `cherry-pick`, or `revert` pauses with unmerged index entries in the focused repository, switch to **Changes → Conflicts** (or open **Focused: Open Merge/Rebase Conflicts** from `Ctrl+K`, or launch directly via `subflow <repo> --conflicts`). The segment label highlights the exact remaining unmerged file count (`Conflicts (N)`).
+
+<DocShot
+  id="09-changes-conflict-resolver"
+  alt="SubFlow Conflict Resolver showing the active Merge banner, unmerged files list with text and Submodule Pointer badges, and per-block Ours/Theirs/Both controls"
+  caption="Conflict Resolver handling both a diff3 text conflict (`src/config.rs`) and a mode-160000 submodule pointer conflict (`libs/core`) in one view."
+/>
+
+## Active Operation Banner
+
+When Git is mid-operation (`Merge`, `Rebase`, `Apply Mailbox (am)`, `Cherry-Pick`, or `Revert`), an amber status banner sits across the top of the view showing:
+- The active operation name and how many unmerged files remain.
+- **Continue `<Operation>`** — disabled until `0` unmerged files remain, then runs `git <op> --continue` cleanly.
+- **Skip Patch** *(during `Apply Mailbox (am)`)* — skips the current conflicting patch via `git am --skip`.
+- **Abort `<Operation>`** — safely aborts the in-progress operation (`git <op> --abort`).
+
+<Aside type="note" title="Rebase stage labels automatically adapt">
+  During a `git rebase`, Git swaps Stage 2 (`ours`) and Stage 3 (`theirs`) compared to a normal merge. SubFlow automatically labels Stage 2 as **`Upstream / Onto (Stage 2)`** and Stage 3 as **`Replayed Commit (Stage 3)`** during a rebase, and **`Ours / HEAD (Stage 2)`** vs. **`Theirs / Incoming (Stage 3)`** during merge, cherry-pick, or revert — eliminating classic rebase confusion.
+</Aside>
+
+## Four Supported Conflict Types
+
+SubFlow parses `git ls-files --unmerged -z` and renders a tailored resolver for every Git conflict class:
+
+### 1. Structured 3-Way Text Conflicts (`Both Modified` / `Both Added`)
+- Parses conflict markers (including `diff3` common-ancestor blocks) and preserves file CRLF vs. LF line endings.
+- Each conflict block displays side-by-side **Ours** (green) and **Theirs** (cyan) panels, plus a collapsible **Common Ancestor (Base / Stage 1)** section whenever `diff3` base content is present.
+- Pick a resolution per block: **Ours**, **Theirs**, **Both (Ours + Theirs)**, or **Both (Theirs + Ours)**.
+- Once all blocks are resolved (`0` unresolved remaining), click **Save & Mark Resolved** to write the clean file and run `git add`.
+- Quick whole-file header buttons (**Use Ours**, **Use Theirs**, and **Open in Editor**) are always available if you prefer whole-side resolution or manual editing in your external editor.
+
+### 2. Submodule Gitlink Pointer Conflicts (`Submodule Pointer`, mode `160000`)
+- Standard merge tools struggle with mode-`160000` gitlink entries. SubFlow detects them automatically with a violet **`Submodule Pointer`** pill.
+- Displays the **Base (Stage 1)**, **Ours (Stage 2)**, and **Theirs (Stage 3)** commit SHAs in a clean comparison table.
+- Click **Use Ours SHA** or **Use Theirs SHA** to check out that exact commit inside the submodule and stage the resolved gitlink in the parent repository in one click.
+
+### 3. Delete / Modify Tree Conflicts (`Deleted by Theirs`, `Deleted by Ours`, `Both Deleted`)
+- Presents explicit **Keep (...)** vs. **Delete File (...)** buttons that either check out and stage the surviving version or cleanly run `git rm` on the conflicted path.
+
+### 4. Binary File Conflicts
+- Sniffs NUL bytes in the first `4 KB` of stage blobs (`512 KB` preview cap for huge text files).
+- For binary assets, disables inline block merging and lets you pick **Use Ours** or **Use Theirs** from the top header bar.
+
+## Typical Resolution Flow
+
+<Steps>
+1. Open **Changes → Conflicts** and inspect the **UNMERGED FILES** checklist on the left.
+2. Click each conflicted file and resolve either per-block (for text), per-SHA (for submodules), or whole-side (for delete/modify and binary files).
+3. Click **Save & Mark Resolved** (or the SHA / Keep / Delete action) so Git clears its unmerged index stages.
+4. Once `0` unmerged files remain, click **Continue Merge** (or **Continue Rebase** / **Cherry-Pick** / **Revert**) in the top banner to finish.
+</Steps>

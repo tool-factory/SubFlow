@@ -1,0 +1,126 @@
+---
+title: Settings, Themes & External Editors
+description: Customize SubFlow's 3 visual themes (Obsidian Dark, Crisp Light, High Contrast), 80–160% UI zoom, default shell and concurrency, 4 external editor presets, commit templates, and worktree seeding defaults.
+sidebar:
+  order: 1
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Press `Ctrl+,` anywhere in SubFlow (or choose **Open Settings...** from the [Command Palette](/workspace/command-palette/)) to open the unified **Settings** modal. Changes to theme and UI zoom preview live across the workspace—and clicking **Cancel** (or pressing `Esc`) restores your previous appearance cleanly without saving.
+
+<DocShot
+  id="22-settings-modal"
+  alt="SubFlow Settings modal showing Theme selector, UI Zoom slider, Default Shell, Max Concurrency, External Editor presets, Commit Templates, and Default Worktree Seeding Patterns"
+  caption="Unified Settings modal (Ctrl+,) with live theme & zoom preview, runner defaults, 4 external editor presets, commit templates, and worktree seeding patterns."
+/>
+
+---
+
+## Visual Themes (3 Palettes)
+
+SubFlow ships with three first-class semantic palettes defined in `src/ui/theme.rs`—switchable via **Settings (`Ctrl+,`)** or instantly from the [Command Palette](/workspace/command-palette/) (`Theme: Obsidian Dark`, `Theme: Crisp Light`, `Theme: High Contrast`):
+
+| Theme | Canvas (`bg_base`) | Sidebar (`bg_sidebar`) | Elevated (`bg_elevated`) | Accent (`accent`) | Designed For |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Obsidian Dark** *(default)* | `#0B0D11` | `#0F1218` | `#151922` | `#6E8BFF` | Low-glare, Linear/Zed-inspired dark workspace |
+| **Crisp Light** | `#F8FAFC` | `#F1F5F9` | `#FFFFFF` | `#3B5BDB` | Daylight high-legibility slate palette (WCAG AA) |
+| **High Contrast** | `#000000` | `#080A0E` | `#101218` | `#8AAEFF` | Pure black canvas, pure white text (`#FFFFFF`), high-visibility borders (`#A8B8D4`) |
+
+On Windows, SubFlow automatically loads native `Segoe UI Variable` (`SegUIVar.ttf`) / `Segoe UI` for interface typography and `Cascadia Mono` for diffs, logs, SHAs, and commands.
+
+<DocShot
+  id="23-workspace-high-contrast"
+  highContrast={true}
+  alt="SubFlow workspace rendered in High Contrast accessibility theme with pure black canvas, crisp high-visibility borders, and vivid semantic accents"
+  caption="High Contrast theme delivering maximum luminance separation on a pure black canvas with reinforced 1px borders and accessible semantic pills."
+/>
+
+---
+
+## UI Zoom (80% – 160%)
+
+Scale the entire interface smoothly between **80%** and **160%** (`0.8`–`1.6`) to match HiDPI monitors, ultrawide displays, or screen-sharing sessions:
+
+| Control | Adjustment |
+| :--- | :--- |
+| **Settings → UI Zoom slider** | Continuous 5% increments (`80%` to `160%`) with **Reset 100%** button |
+| `Ctrl+=` / `Ctrl++` | Zoom in by `+10%` |
+| `Ctrl+-` | Zoom out by `-10%` |
+| `Ctrl+0` | Reset zoom to `100%` |
+
+Zoom values are rounded to two decimal places and persisted in [`config.json`](/configuration/config-file/) (`ui_zoom`).
+
+---
+
+## Runner Defaults
+
+Configure the baseline execution parameters used whenever you open a new workspace or reset the [Foreach Runner](/automation/foreach-runner/):
+
+- **Default Shell**: Choose among **`Direct Git` (`git`)**, **`PowerShell` (`pwsh`)**, **`Git Bash` (`sh`)**, or **`CMD` (`cmd`)**.
+- **Max Concurrency**: Slider from **`1` to `16`** parallel worker threads (default: **`4`**).
+
+---
+
+## External Editor & Presets
+
+SubFlow launches your configured external editor from **Fleet Code Search** hits (at exact line numbers), the **Blame & File History** modal, and the **Conflict Resolver**.
+
+Type any command template into **External Editor** using `{file}` and `{line}` placeholders, or click one of the **4 built-in presets**:
+
+| Preset | Command Template |
+| :--- | :--- |
+| **VS Code** | `code --goto "{file}:{line}"` |
+| **Cursor** | `cursor --goto "{file}:{line}"` |
+| **Sublime** | `subl "{file}:{line}"` |
+| **Notepad++** | `notepad++ -n{line} "{file}"` |
+
+<Aside type="note" title="Placeholder & Windows shim behavior">
+If your custom command omits `{file}`, SubFlow automatically appends the target file path as the final argument. On Windows, SubFlow resolves executables across `PATH` and `PATHEXT` (`.EXE`, `.CMD`, `.BAT`) and spawns `.cmd`/`.bat` shims directly with `CREATE_NO_WINDOW` and safe argument escaping so spaces and special characters in file paths work cleanly without flashing a console window.
+</Aside>
+
+---
+
+## Commit Templates
+
+Manage reusable commit message snippets that appear inside the [Changes & Committing](/git-workflows/committing/) composer. SubFlow includes 3 defaults out of the box:
+
+1. **Feature (Conventional)** — `feat: `
+2. **Bug Fix (Conventional)** — `fix: `
+3. **Submodule Pointer Bump** — `chore(submodules): update submodule pointers`
+
+Add new templates directly in Settings by entering a **Template name** and **Commit text** and clicking **Add**, or click **Remove** next to any existing entry.
+
+---
+
+## Default Worktree Seeding Patterns
+
+Specify the default newline-separated (or comma-separated) list of relative ignored files copied into newly created [Git Worktrees](/branches-worktrees/spin-out-and-seeding/):
+
+```text
+.env
+.env.local
+.vscode/settings.json
+```
+
+Per-repository overrides entered in the **Add Git Worktree** modal are stored separately in `worktree_copy_patterns` so repository-specific files never pollute your global default list. All seeding copies enforce the 25 MB/file cap, 100 MB total cap, directory denylist, and symlink/junction guards.
+
+---
+
+## Diff, Commit Signatures & Post-Create Worktree Hook
+
+- **Syntax Highlighting**: Toggle zero-dependency pure-Rust syntax highlighting across Diff, Blame, Stash, History, and Compare viewers (`diff_syntax_highlighting`, enabled by default).
+- **Batch Commit Signature Verification**: Opt-in background verification of the top 20 commits when History loads (`verify_signatures_batch`, disabled by default to avoid Windows GPG per-commit latency; lazy on-select verification is always active).
+- **Worktree Post-Create Setup Hook (Current Repo)**: Configure an optional per-repository command and shell (`PowerShell`, `CMD`, `Git Bash`, or `Direct Git`) that executes automatically after creating a linked worktree—for example `npm ci` or `cargo fetch`—receiving `SUBFLOW_WORKTREE_PATH`, `SUBFLOW_MAIN_REPO_PATH`, and `SUBFLOW_BRANCH` environment variables.
+
+---
+
+## Custom Keyboard Shortcuts Recorder
+
+The **Keyboard Shortcuts** section lists all **19** configurable `ShortcutAction` bindings:
+
+1. Click any shortcut chord button to enter recording mode (`Press new key combo (Esc cancels)...`), or click **`×`** beside any row to unbind it.
+2. Press your desired key combination (e.g., `Ctrl+Shift+P` or `Alt+G`) to rebind it immediately.
+3. Live conflict detection (`find_keybinding_conflicts`) displays an amber warning banner and disables **Save Settings** while two actions share the same chord.
+4. Click **Reset Defaults** to restore all 19 default chords cleanly. Custom chords are persisted in `config.json` (`keybindings`) and reflected live across the toolbar and [Command Palette](/workspace/command-palette/).

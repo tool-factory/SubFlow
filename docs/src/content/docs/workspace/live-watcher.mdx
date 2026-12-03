@@ -1,0 +1,49 @@
+---
+title: Live File Watcher
+description: How SubFlow watches repositories and linked Git worktrees automatically with 600ms debouncing, noise filtering, and zero index lock contention.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+SubFlow keeps your submodule tree, working-tree file counts, diffs, and branch indicators synchronized with external edits made in your IDE or terminal through a native `notify`-based recursive filesystem watcher (`RepoWatcher`).
+
+## How It Works
+
+When a repository is open and Live Watch is enabled (`live_watch_enabled: true` by default):
+
+1. **Recursive Watch**: SubFlow watches the opened repository root recursively using the operating system's native filesystem notification backend.
+2. **Linked-Worktree Gitdir Resolution**: If `<root>/.git` is a file (`gitdir: <path>`) — the standard layout of a linked Git worktree — SubFlow parses the `gitdir:` pointer and its sibling `commondir` file, then also watches both the worktree's internal gitdir (for `HEAD` and `index` changes) and the shared `refs/` directory (for branch/tag updates made from any other worktree or terminal).
+3. **600 ms Debounce Window**: Incoming change events reset a `600 ms` debounce timer so bursty saves (for example `git checkout`, `cargo fmt`, or IDE Save All) trigger a single clean repository refresh instead of a refresh storm.
+4. **Read-Only Probes (`GIT_OPTIONAL_LOCKS=0`)**: All background status, diff, log, and ref scans set `GIT_OPTIONAL_LOCKS=0` so SubFlow's own refreshes never touch `.git/index` or self-trigger the watcher.
+5. **Automatic Pause During Internal Mutations**: While SubFlow is executing its own Git mutations or Foreach runs, watcher callbacks are paused and queued events are drained, preventing redundant refreshes until the operation completes.
+
+## Ignored Noise Paths
+
+To keep CPU usage near zero in active build trees, the watcher filters out pure access/metadata events (`EventKind::Access`) and ignores noisy build and internal Git paths at any nesting depth (including inside `.git/modules/...` and `.git/worktrees/...`):
+
+| Category | Ignored Paths / Suffixes |
+| :--- | :--- |
+| **Build & IDE Directories** | `target/`, `node_modules/`, `.vs/`, `.idea/`, `obj/`, `__pycache__/`, and `bin/` (except Rust `src/bin/` source directories, which are explicitly preserved). |
+| **Transient `.git` Internals** | `.git/objects/`, `.git/logs/`, `.git/hooks/`, `.git/info/`, `.git/rr-cache/`, `.git/lfs/`, `.git/fsmonitor--daemon/`, `FETCH_HEAD`, `ORIG_HEAD`, `AUTO_MERGE`, `COMMIT_EDITMSG`. |
+| **Lock & Temp Files** | Any filename ending in `.lock`, `.tmp`, or `~`. |
+
+## Pausing, Resuming & Status Indicators
+
+Check the bottom-left corner of the **Status Bar** for the current watcher state:
+
+| Status Pill | Meaning |
+| :--- | :--- |
+| `● Live` (green) | Active and watching the open repository (plus linked worktree gitdirs if applicable). |
+| `○ Paused` (muted) | Disabled by user preference (`live_watch_enabled: false`). |
+| `○ Unavailable` (amber) | OS watcher could not be initialized (for example on an unsupported network mount or exhausted OS watch limit). |
+
+You can toggle Live Watch at any time in three ways:
+- Click the **`● Live` / `○ Paused`** indicator directly in the bottom status bar.
+- Run **Toggle Live File Watcher** from the **Command Palette** (`Ctrl+K`).
+- Persist the preference in `config.json` (`live_watch_enabled`).
+
+<Aside type="tip">
+  When Live Watch is paused — or if you are working on a remote SMB/NFS share where OS filesystem events are not delivered — press `Ctrl+R` (or click **Refresh** in the top toolbar) to rescan the repository on demand.
+</Aside>

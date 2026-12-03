@@ -1,0 +1,61 @@
+---
+title: Reflog Time-Machine & Ref Compare
+description: Rescue lost commits and undo hard resets safely using immutable SHAs in the Reflog Time-Machine, and inspect 3-dot or 2-dot diffs between any two refs.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+Alongside the commit graph, the **History** tab (`Ctrl+3`) includes two specialized inspection views: **Reflog** (for safe recovery) and **Compare** (for branch, tag, and commit diffing).
+
+## Reflog Time-Machine (`History → Reflog`)
+
+Switch the History segmented control to **Reflog** — or invoke **Focused: Open Reflog Time-Machine** from `Ctrl+K` — to view the chronological `HEAD` reflog (`HEAD@{0}`, `HEAD@{1}`, ...) for the focused repository or submodule.
+
+<DocShot
+  id="11-history-reflog-timemachine"
+  alt="SubFlow History Reflog Time-Machine listing HEAD@{n} entries with immutable SHAs, action descriptions, and Rescue Branch, Checkout, and Reset controls"
+  caption="Reflog Time-Machine — rescue lost commits or undo hard resets using immutable commit SHAs."
+/>
+
+Each reflog row shows:
+- Violet selector pill (`HEAD@{n}`), monospace short SHA (hover for full SHA), Git action summary (checkout, commit, amend, reset, rebase, etc.), and relative timestamp.
+- Three recovery actions on the right:
+  - **Rescue Branch**: Opens the Create Branch modal anchored at that entry's **immutable commit SHA**.
+  - **Checkout**: Checks out that commit SHA in detached `HEAD` mode to inspect its tree before deciding.
+  - **Reset ▾**: `Soft (--soft)`, `Mixed (--mixed)`, or `Hard (--hard)` reset directly to that immutable SHA (with confirmation).
+- Click **Refresh Reflog** in the top-right corner at any time to reload entries.
+
+<Aside type="note" title="Why SubFlow strictly passes immutable SHAs">
+  Relative selectors like `HEAD@{2}` shift every time a new Git command updates `HEAD`. SubFlow passes the resolved immutable commit SHA (`entry.sha`) — never the shifting `HEAD@{n}` index — into every Rescue Branch, Checkout, and Reset action so your recovery target can never drift while you inspect or confirm.
+</Aside>
+
+## Branch & Ref Compare (`History → Compare`)
+
+Switch the History segmented control to **Compare** (or click **Compare w/ HEAD** on any commit in the graph) to inspect exact file changes and diffs between any two Git refs — branches, tags, commit SHAs, or `HEAD~N` expressions.
+
+<DocShot
+  id="12-history-ref-compare"
+  alt="SubFlow History Compare view showing Base and Head ref inputs, 3-dot toggle, swap button, changed files list, and unified diff output"
+  caption="History → Compare inspecting changed files and unified diffs between two Git refs."
+/>
+
+### Compare Controls
+
+| Control | Purpose |
+| :--- | :--- |
+| **Base** | Base ref input (defaults to `HEAD~1`; accepts any branch, tag, or SHA). |
+| **`... (3-dot)` / `.. (2-dot)`** | Click to toggle diff semantics and re-run immediately:<br/>• **`...` (3-dot, default)**: Changes introduced on **Head** since its merge-base with **Base** (matches pull-request diff semantics).<br/>• **`..` (2-dot)**: Direct tree-to-tree diff between **Base** and **Head**. |
+| **Head** | Target ref input (defaults to `HEAD`). |
+| **`⇄` Swap** | Swaps **Base** and **Head** in place and re-runs the comparison. |
+| **Compare** (`Enter`) | Executes the comparison and populates the changed-files list on the left (`A`, `M`, `D`, `R`, `C` status codes). |
+| **Generate PR Summary** *(v4.0)* | Generates a deterministic Markdown PR/Release summary grouped by Conventional Commit type (**Breaking Changes**, **Features**, **Bug Fixes**, **Refactors & Performance**, **Docs / Tests / Chore**), **Submodule Pointer Updates**, and **Diffstat**—with **Copy Markdown** and **Export `.md`...** buttons. |
+| **Export `.patch...` / `.bundle...`** *(v4.0)* | Exports the `Base..Head` commit range as a `.patch` mailbox series or offline Git `.bundle`. |
+
+Click **`All files (N)`** to view the combined syntax-highlighted patch, or click any individual file on the left to inspect its isolated diff in the right-hand terminal pane.
+
+<Aside type="tip">
+  Need to compare **submodule gitlink pointer changes** (and the underlying commits inside each changed submodule) across two root tags or releases? Use **Sync → Compare Pointers** instead — documented in [Release Matrix & Pointer Compare](/submodules/release-matrix/).
+</Aside>

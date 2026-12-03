@@ -1,0 +1,88 @@
+---
+title: Spin-Out & Ignored-File Seeding
+description: Move uncommitted changes or existing stashes cleanly into a new linked worktree while safely seeding ignored local files (.env, IDE settings) under strict size, denylist, and symlink guards.
+sidebar:
+  order: 3
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Two of the biggest friction points with Git worktrees are realizing mid-edit that your work belongs on a separate branch, and recreating gitignored local configuration files (`.env`, `.env.local`, `.vscode/settings.json`) every time you spin up a new worktree.
+
+SubFlow solves both directly inside the **Add Git Worktree** modal.
+
+<DocShot
+  id="20-add-worktree-spinout-modal"
+  alt="SubFlow Add Git Worktree modal with Move uncommitted changes spin-out enabled, Include untracked files checked, and Seed local ignored files patterns configured"
+  caption="Add Git Worktree modal configured to spin out uncommitted changes (including untracked files) and seed .env, .env.local, and .vscode/settings.json into the new worktree."
+/>
+
+---
+
+## Spinning Out Uncommitted Changes
+
+When you have work-in-progress edits in your current repository and want to move them onto a fresh worktree without losing anything:
+
+<Steps>
+1. Open **+ Add Worktree** from the [Worktrees](/branches-worktrees/worktrees/) view or the [Command Palette](/workspace/command-palette/).
+2. Choose your branch mode (typically **New Branch**, e.g. `feature/spin-out-ui`).
+3. Check **Move uncommitted changes to this worktree (spin-out)**.
+4. Leave **Include untracked files when moving changes** checked if you also want new untracked files moved alongside tracked modifications.
+5. Click **Create Worktree**.
+</Steps>
+
+### Transactional Stash Safety
+
+SubFlow never blindly pops `stash@{0}` or risks touching your existing stashes. Internally (`spin_out_to_worktree`), it executes a verified five-step sequence:
+
+1. **Snapshot `stash@{0}` SHA** before stashing.
+2. **Create a temporary stash** (`subflow: spin-out to worktree`) with or without `-u` (`include_untracked`), then re-read `stash@{0}` SHA. If the SHA did not change (for example, only untracked files existed while *Include untracked* was disabled), SubFlow aborts immediately without creating the worktree or touching any pre-existing stash.
+3. **Create the linked worktree** (and initialize recursive submodules if enabled). If worktree creation fails, SubFlow locates the exact temporary stash by SHA and rolls back with `git stash pop` so your source repository returns to its exact prior state.
+4. **Seed local ignored files** (if enabled) before applying the patch.
+5. **Apply the temporary stash by SHA** inside the new worktree:
+   - On success, SubFlow drops only that temporary stash entry by SHA-matched selector (`stash@{N}`), leaving any pre-existing stashes untouched.
+   - If applying reports a conflict or error, SubFlow **preserves the temporary stash** and notifies you with its exact selector so zero work is ever lost.
+
+---
+
+## Spinning Out an Existing Stash
+
+You can also spin out any saved stash directly from the [Stashes](/git-workflows/stashes/) sub-view in the **Changes** tab (`Ctrl+2`):
+
+- Click the spin-out action on a stash entry to open the **Add Git Worktree** modal pre-bound to that stash reference (shown as a violet pill: **`Will apply stash@{N} in new worktree`**).
+- SubFlow creates the worktree, seeds any configured ignored files, and runs `git stash apply <stash_ref>` in the new worktree—**keeping the original stash intact** in the source repository.
+
+---
+
+## Ignored-File Seeding
+
+Enable **Seed local ignored files (`.env`, IDE settings) into new worktree** in the **Add Git Worktree** modal to copy relative ignored files or small config folders from the source repository into the new worktree automatically.
+
+### Default & Per-Repository Patterns
+
+- **Global default patterns** (configured in [Settings & Themes](/configuration/settings-and-themes/#default-worktree-seeding-patterns) and saved in `default_worktree_copy_patterns`):
+  ```text
+  .env
+  .env.local
+  .vscode/settings.json
+  ```
+- **Per-repository overrides**: Patterns edited in the modal are remembered per repository (`worktree_copy_patterns` in [`config.json`](/configuration/config-file/)) and accept either newline-separated or comma-separated relative paths.
+
+### Built-In Security & Safety Guards
+
+Every pattern passed to `copy_ignored_files_to_worktree` is enforced against strict safeguards—any blocked or skipped entry is recorded in the `SeedIgnoredReport` without aborting the remaining copies:
+
+| Safeguard | Exact Limit / Rule |
+| :--- | :--- |
+| **Per-file size cap** | **25 MB** (`25 * 1024 * 1024` bytes) maximum per copied file. |
+| **Total seeding cap** | **100 MB** (`100 * 1024 * 1024` bytes) maximum cumulative bytes copied across all files in one worktree creation. |
+| **Directory denylist** | Any path containing `node_modules`, `target`, `bin`, `obj`, `.venv`, `dist`, `build`, or `.git` (case-insensitive) is always blocked. |
+| **Path traversal & absolute path guard** | Relative subpaths are validated; absolute paths (`/etc/passwd`, `C:\...`) and parent traversal (`../escape.env`) are rejected. |
+| **Symlink & NTFS junction guard** | Symbolic links and Windows NTFS reparse points / junctions (`FILE_ATTRIBUTE_REPARSE_POINT`) are skipped on both source and destination path segments. |
+| **No-clobber semantics** | Files that already exist in the destination worktree are never overwritten. |
+| **Transient lock retries** | File copies automatically retry brief Windows antivirus/indexer locks via `retry_fs_op`. |
+
+<Aside type="tip" title="Why build directories are always denylisted">
+Blocking `node_modules`, `target`, `bin`, `obj`, `.venv`, `dist`, `build`, and `.git` guarantees you can safely seed a nested folder like `.vscode` without accidentally duplicating multi-gigabyte dependency trees or corrupting Git metadata.
+</Aside>

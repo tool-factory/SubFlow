@@ -1,0 +1,100 @@
+---
+title: Health Audits & Automated Fixes
+description: Run parallel health audits across all submodules and worktrees to detect all 10 HealthIssueKind classes and repair safe issues individually or in a single batch.
+sidebar:
+  order: 3
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+The **Health** tab (`Ctrl+5`) scans every submodule in the repository—plus worktree metadata in both the root repository and initialized submodules—in parallel to surface structural hazards before they break builds, clones, or parent checkouts.
+
+<DocShot
+  id="17-health-audit-panel"
+  alt="SubFlow Health tab showing error, warning, and info summary pills, Fix All Safe button, Export menu, and color-striped issue cards"
+  caption="Health Audit panel (Ctrl+5) displaying severity summary pills, one-click Fix All Safe, Markdown/JSON export, and individual Inspect / Fix actions."
+/>
+
+---
+
+## Running & Triaging an Audit
+
+SubFlow triggers a health audit automatically when you open the **Health** tab, or on demand via **Re-scan** or the [Command Palette](/workspace/command-palette/). Issues are sorted strictly by severity (**Error** → **Warning** → **Info**) and then by submodule ID.
+
+Each issue card features a 3px semantic left-accent stripe (red for Error, amber for Warning, cyan for Info), an **Inspect** link that jumps straight to the relevant workspace tab, and—when automated remediation is available—a targeted fix button.
+
+### Severity Levels & Toolbar Controls
+
+- **Summary Pills**: Live counts of `N error(s)`, `N warning(s)`, and `N info`.
+- **Fix All Safe (`N`)**: Appears whenever at least one issue is marked `safe_for_batch_fix`. Runs only non-destructive fixes in sequence, leaving risky or judgment-dependent issues untouched.
+- **Re-scan**: Re-runs the parallel audit across all submodules and worktrees.
+- **Export**: Saves the current audit as **Export Markdown (`.md`)...** (`health-audit.md`) or **Export JSON (`.json`)...** (`health-audit.json`). See [Exports & Reports](/configuration/exports-and-reports/#health-audit-reports).
+
+---
+
+## All 10 Health Issue Classes (`HealthIssueKind`)
+
+SubFlow's audit engine (`src/git/health.rs`) checks for **10** issue classes across submodules, linked worktrees, and Git LFS configuration:
+
+| # | Issue Class (`HealthIssueKind`) | Severity | Safe for Batch Fix? | Individual Fix Action | Inspect Destination |
+| :---: | :--- | :---: | :---: | :--- | :--- |
+| 1 | **`MergeConflict`** | Error | No | Manual resolution required | [Changes & Conflicts](/git-workflows/conflict-resolver/) |
+| 2 | **`UnpushedSubmoduleCommit`** | Error | No | **Push branch** *(only if on a local branch)* | [Details & Config](/submodules/details-and-config/) |
+| 3 | **`UrlConfigMismatch`** | Warning | **Yes** | **Sync URL** (`git submodule sync --recursive`) | [Details & Config](/submodules/details-and-config/) |
+| 4 | **`UninitializedSubmodule`** | Warning | **Yes** | **Init & Update** (`git submodule update --init --recursive`) | [Details & Config](/submodules/details-and-config/) |
+| 5 | **`DetachedHead`** | Warning | **Conditional**\* | **Checkout `<branch>`** | [Details & Config](/submodules/details-and-config/) |
+| 6 | **`PrunableWorktree`** | Warning | **Yes** | **Prune Worktrees** (`git worktree prune`) | [Worktrees](/branches-worktrees/worktrees/) |
+| 7 | **`DiamondVersionSkew`** *(v4.0)* | Warning | No | **Open Topology** (1-click align in DAG) | [Topology & Snapshots](/submodules/topology-and-snapshots/) |
+| 8 | **`MissingGitLfsBinary`** *(v4.0)* | Warning | No | Install `git-lfs` binary on `PATH` | [Details & Config](/submodules/details-and-config/) |
+| 9 | **`DirtySubmodule`** | Info | No | **Stash changes** (`git stash push -u -m subflow-health-stash`) | [Changes & Staging](/git-workflows/changes-and-staging/) |
+| 10 | **`DriftedPointer`** | Info | No | **Open Pointer Sync** (switches to `Ctrl+4`) | [Details & Config](/submodules/details-and-config/) |
+
+<Aside type="note" title="*When DetachedHead is eligible for Fix All Safe">
+A `DetachedHead` issue is marked `safe_for_batch_fix` **only** when the submodule working tree is completely clean AND the suggested local branch (`refs/heads/<branch>`) already points to the exact same commit SHA as `HEAD`. This guarantees batch-fixing never jumps commits or discards work.
+</Aside>
+
+### Detailed Detection & Remediation Rules
+
+#### 1. `MergeConflict` (Error)
+- **Detected when:** The parent index contains unmerged gitlink stages (`InitState::MergeConflict`) for the submodule.
+- **Remediation:** No blind automated fix is offered. Click **Inspect** to jump to the [Conflict Resolver](/git-workflows/conflict-resolver/), where you can compare Base / Ours / Theirs commits and pick the desired gitlink SHA.
+
+#### 2. `UnpushedSubmoduleCommit` (Error)
+- **Detected when:** An initialized submodule has at least one configured remote, is not shallowly pinned to its parent gitlink, and `git rev-list --count <HEAD> --not --remotes --tags` returns `> 0`.
+- **Why it matters:** Committing and pushing a parent pointer that references a local-only submodule commit breaks clones and CI for everyone else.
+- **Remediation:** If the submodule is on a named local branch, click **Push branch** to push it upstream. Never auto-pushed in **Fix All Safe**.
+
+#### 3. `UrlConfigMismatch` (Warning — Safe Batch Fix)
+- **Detected when:** A submodule's URL in `.gitmodules` differs from `submodule.<name>.url` in the parent repository's local `.git/config`. SubFlow properly resolves relative `.gitmodules` URLs (such as `../lib.git` or `./nested/lib.git`) against the parent's `origin` remote URL—handling HTTPS, SCP-style SSH (`git@host:org/repo.git`), `file://`, and Windows drive-letter casing before flagging a mismatch.
+- **Remediation:** **Sync URL** runs recursive `git submodule sync` for that path in the parent repository.
+
+#### 4. `UninitializedSubmodule` (Warning — Safe Batch Fix)
+- **Detected when:** A submodule is registered in `.gitmodules` but has not been checked out on disk (`InitState::Uninitialized`). Further checks on that submodule are skipped until it is initialized.
+- **Remediation:** **Init & Update** runs `git submodule update --init --recursive` targeting that submodule path.
+
+#### 5. `DetachedHead` (Warning — Conditional Safe Batch Fix)
+- **Detected when:** An initialized submodule is checked out at a raw commit SHA rather than a local branch.
+- **Branch suggestion order:** SubFlow resolves the suggested branch by checking (1) the `.gitmodules` tracked branch (expanding `branch = .` to the parent repository's current branch), (2) any local branch pointing at `HEAD`, (3) `refs/remotes/origin/HEAD`, or (4) falling back to `main`. It explicitly refuses `git checkout .`.
+- **Remediation:** **Checkout `<branch>`** runs `git checkout <branch> --`.
+
+#### 6. `PrunableWorktree` (Warning — Safe Batch Fix)
+- **Detected when:** `git worktree list --porcelain` reports a `prunable` worktree whose folder was deleted on disk—checked on both the **root repository** (`(root)`) and every **initialized submodule**.
+- **Remediation:** **Prune Worktrees** runs `git worktree prune` to clean stale administrative metadata and unlock the branch for reuse.
+
+#### 7. `DiamondVersionSkew` (Warning)
+- **Detected when:** Two or more submodules across the repository tree point to the same normalized remote URL at different `HEAD` commit SHAs.
+- **Why it matters:** Diamond skew causes duplicate incompatible versions of a shared library inside the same superproject checkout.
+- **Remediation:** Click **Open Topology** to jump to `Sync → Topology` and unify all skewed copies with **1-Click Align Diamond** (staging updated gitlinks inside each immediate parent repo).
+
+#### 8. `MissingGitLfsBinary` (Warning)
+- **Detected when:** `.gitattributes` declares `filter=lfs` patterns in the root or any initialized submodule, but `git-lfs` is not installed on `PATH`.
+- **Remediation:** Install `git-lfs` and run **LFS Pull** from the [Details](/submodules/details-and-config/) tab.
+
+#### 9. `DirtySubmodule` (Info)
+- **Detected when:** A submodule has staged, unstaged, or untracked working-tree modifications.
+- **Remediation:** **Stash changes** runs `git stash push -u -m subflow-health-stash`. Excluded from **Fix All Safe** so your active edits are never unexpectedly stashed.
+
+#### 10. `DriftedPointer` (Info)
+- **Detected when:** A submodule's checked-out `HEAD` differs from the gitlink commit recorded in its parent repository.
+- **Remediation:** **Open Pointer Sync** jumps directly to the [Pointer Sync](/submodules/pointer-sync-and-cascade/) tab so you can review commits and decide whether to commit the updated pointer or run a Bottom-Up Cascade.

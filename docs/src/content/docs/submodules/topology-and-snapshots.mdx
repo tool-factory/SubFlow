@@ -1,0 +1,70 @@
+---
+title: Submodule Topology DAG & Fleet Snapshots
+description: Visualize nested submodule hierarchies and diamond version skew on a zoomable Bezier DAG with 1-click alignment, and freeze, diff, export, or restore exact fleet-wide SHA snapshots.
+sidebar:
+  order: 5
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+SubFlow expands the **Pointer Sync** tab (`Ctrl+4`) with two architectural tools designed for deep monorepos and multi-team submodule fleets: **Topology** (an interactive dependency & diamond-skew DAG) and **Snapshots** (reproducible fleet-wide SHA bookmarks).
+
+---
+
+## Interactive Submodule Topology & Diamond-Skew Graph (`Sync → Topology`)
+
+Switch the **Pointer Sync** segmented control to **Topology**—or click **Open Topology** on any `DiamondVersionSkew` warning in [Health Audits](/submodules/health-audits/)—to inspect the full hierarchical dependency graph of your repository.
+
+<DocShot
+  id="24-topology-diamond-graph"
+  alt="SubFlow Submodule Topology view showing a zoomable Bezier dependency graph of root and nested submodules with diamond-skew highlighting and alignment drawer"
+  caption="Pointer Sync → Topology renders every direct and nested submodule as an interactive layered Bezier DAG with amber diamond-skew arcs and 1-click alignment."
+/>
+
+### Graph Controls & Visual Encoding
+
+- **Pan & Zoom**: Drag the canvas to pan, scroll to zoom (`0.45×` to `2.2×`), or click **Reset View** to recenter zoom to `1.0×` and pan to `(24, 24)`.
+- **Layered Hierarchy**: The root repository sits at depth `0` on the left, flowing rightward across nested depth layers (`d0`, `d1`, `d2`, ...) via smooth `CubicBezierShape` edges.
+- **Semantic Node Cards**: Each node displays its repository ID, checked-out branch/detached badge, short `HEAD` SHA, and live status coloring (clean, dirty, drifted, uninitialized, or conflict). Click any node to focus it in the sidebar.
+- **Amber Diamond-Skew Arcs**: When two or more submodules anywhere in the tree point to the **same normalized remote URL** at **different commit SHAs** (a classic diamond dependency skew), SubFlow highlights them with amber connector arcs and lists each conflicting group in the side drawer.
+
+### 1-Click Align Diamond Skew
+
+To unify every copy of a skewed shared dependency onto one target commit:
+
+<Steps>
+1. Select the skewed dependency group in the Topology drawer to view every pin (`parent_repo_rel` → `rel_path_in_parent`) and its current SHA.
+2. Pick the desired target commit SHA (or choose the newest pin).
+3. Click **Align All to Target SHA**. SubFlow checks out the chosen commit inside every skewed copy and automatically stages each updated gitlink inside its **immediate parent repository**—including nested depth-2+ parents.
+</Steps>
+
+<Aside type="tip">
+After aligning a nested diamond dependency, switch to **Drift & Ship Cascade** in the same tab to commit and push the staged parent pointers bottom-up atomically.
+</Aside>
+
+---
+
+## Fleet Snapshots (`Sync → Snapshots`)
+
+**Fleet Snapshots** let you freeze the exact commit SHA, branch, and recorded gitlink of the root repository and every submodule into a named, timestamped JSON bookmark—stored strictly in your OS config directory (never as dotfiles in user repos).
+
+<DocShot
+  id="25-fleet-snapshots"
+  alt="SubFlow Fleet Snapshots panel showing Freeze Snapshot controls, saved snapshot cards, live drift diff table, Export/Import JSON buttons, and Restore controls"
+  caption="Pointer Sync → Snapshots lets you freeze reproducible fleet-wide SHA checkpoints, diff live state against any snapshot, share JSON exports, and restore cleanly."
+/>
+
+### Core Snapshot Workflows
+
+| Action | Behavior & Safety |
+| :--- | :--- |
+| **Freeze Snapshot** | Captures the current root SHA/branch and every submodule's `head_sha`, `recorded_sha`, `branch`, and `depth`, saving atomically to your user snapshots directory. |
+| **Diff vs. Live** | Selecting any saved snapshot computes a live diff comparing every submodule against the frozen checkpoint: `Matched`, `Drifted (+ahead/-behind)`, `BranchChanged`, `Dirty`, `MissingObject`, `Added`, or `Removed`. |
+| **Restore Snapshot** | Restores the root repository and every submodule top-down by depth to the exact frozen SHAs. Checks every repo individually for uncommitted edits (using `--ignore-submodules=all` so submodule pointer drift never blocks rollback) and supports optional **Auto-stash dirty**, **Use recorded SHA**, and **Fetch missing** toggles. |
+| **Export JSON... / Import JSON...** | Export a snapshot to a portable `.json` file to share exact multi-repo bug reproductions or release baselines with teammates or CI, and import snapshots from disk. |
+| **Delete** | Removes the saved snapshot JSON file from your local config directory. |
+
+<Aside type="note" title="Zero dotfiles in user repositories">
+All Fleet Snapshots are stored under your OS user config directory (`<config_dir>/snapshots/<id>.json`) via atomic temp-file writes, keeping every Git working tree 100% clean.
+</Aside>

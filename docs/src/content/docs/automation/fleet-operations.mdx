@@ -1,0 +1,53 @@
+---
+title: Fleet Operations
+description: Run coordinated Branch Across Fleet commands (Create & Switch, Switch Existing, Delete Local) and 6 parallel Fleet Quick Ops safely across initialized submodules.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Open the **Fleet** menu in the top toolbar (or search `Fleet` in the **Command Palette** with `Ctrl+K`) to execute coordinated Git workflows across your selected or visible submodules without writing manual Foreach commands.
+
+## Target Scope & Uninitialized Safety
+
+Fleet operations follow the exact same target resolution as the Foreach Runner (checked submodules in the sidebar, or all visible filtered submodules when none are checked).
+
+<Aside type="note" title="Built-in uninitialized submodule protection">
+  Git creates an empty directory on disk for uninitialized submodules. Running `git` inside an empty directory would normally traverse upward and accidentally mutate the **parent** repository. Every SubFlow fleet operation explicitly verifies that `<target>/.git` exists before invoking Git — uninitialized targets are safely skipped or reported instead of mutating the parent repo.
+</Aside>
+
+## Branch Across Fleet
+
+Choose **Fleet → Branch Across Fleet...** to open the **Branch Across Fleet** modal with three coordinated modes:
+
+| Mode | Options | Git Behavior per Target |
+| :--- | :--- | :--- |
+| **Create & Switch** | **Branch Name**, optional **Start Point** (defaults to `HEAD`), **Switch cleanly if branch already exists**, **Also apply to root repository** | Checks `git show-ref --verify refs/heads/<branch>`. If the branch exists and **Switch cleanly** is checked, runs `git checkout <branch> --`; otherwise runs `git checkout -b <branch> [start_point] --`. |
+| **Switch Existing** | **Branch Name**, **Also apply to root repository** | Runs `git checkout <branch> --` across each target. |
+| **Delete Local** | **Branch Name**, **Force delete (`-D`)**, **Also apply to root repository** | Runs `git branch -d -- <branch>` (or `-D` when force delete is checked). Uses a red danger action button. |
+
+All branch names and start points are validated before execution (rejecting invalid ref syntax or `.`), and results per target are surfaced cleanly upon completion.
+
+## Six Fleet Quick Operations
+
+The **Fleet** menu also provides 6 one-click parallel operations that execute via the Foreach engine (`Direct git`, parallel up to your configured worker limit) and stream live results directly into the **Output** tab (`Ctrl+1`):
+
+| Quick Op | Target Filter | Executed Command |
+| :--- | :--- | :--- |
+| **Fetch All (`--prune`)** | All initialized targets | `git fetch --all --prune` |
+| **Pull (`--ff-only`)** | All initialized targets | `git pull --ff-only` |
+| **Push** | All initialized targets | `git push` |
+| **Stash Changes** | Only **dirty** initialized targets | `git stash push -u -m subflow-fleet-stash` |
+| **Pop Stash** | All initialized targets | `git stash pop` |
+| **Re-attach Detached HEADs** | Only **detached** initialized targets with a valid tracked branch | `git checkout {tracked_branch} --` |
+
+<Aside type="tip">
+  **Re-attach Detached HEADs** explicitly excludes any submodule whose `.gitmodules` branch entry is `.` or starts with `-`, preventing accidental `git checkout .` working-tree discards.
+</Aside>
+
+## Fleet Operations Beyond the Fleet Menu
+
+For release and code-discovery fleet workflows, SubFlow also includes dedicated tabs:
+- **Bottom-Up Atomic Ship Cascade** and **Bulk Fleet Tag / Pin Ref** in [Pointer Sync & Cascade](/submodules/pointer-sync-and-cascade/) and [Release Matrix](/submodules/release-matrix/) (`Ctrl+4`).
+- **Parallel Fleet `git grep`** across the root repository and every initialized submodule in [Fleet Code Search](/search/fleet-code-search/) (`Ctrl+8`).

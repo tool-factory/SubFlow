@@ -1,0 +1,153 @@
+---
+title: Modals & Overlays Directory
+description: Complete index of all 28 modals and workspace overlays in SubFlow v4.0, grouped by subsystem with triggers, fields, and safety behaviors.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+SubFlow v4.0 includes **28** dedicated modals and overlays organized across six UI modules: **14** core workspace modals (`src/ui/modals.rs`), **7** Git worktree & upstream modals (`src/ui/worktree_modals.rs`), **2** repository onboarding modals (`src/ui/clone_modal.rs`), **1** interactive rebase modal (`src/ui/rebase_modal.rs`), and **4** workspace overlays (`palette.rs`, `blame_panel.rs`, `diff_panel.rs`, `history_panel.rs`).
+
+Every modal supports `Esc` and backdrop-click dismissal (except **Clone Repository** while a clone process is actively streaming) and auto-focuses its primary input field when opened.
+
+---
+
+## Summary Index (All 28 Modals & Overlays)
+
+| # | Modal / Overlay | Module | Primary Trigger |
+| :---: | :--- | :--- | :--- |
+| 1 | [Add Submodule](#add-submodule) | `modals.rs` | Sidebar `+` / Command Palette |
+| 2 | [Remove Submodule](#remove-submodule) | `modals.rs` | Details tab → Danger zone → **Remove Submodule** |
+| 3 | [Foreach Presets](#foreach-presets) | `modals.rs` | Foreach tab → Presets → **Manage...** |
+| 4 | [Branch Across Fleet](#branch-across-fleet) | `modals.rs` | Top bar / Fleet menu → **Branch Across Fleet...** |
+| 5 | [Multi-Step Workflows](#multi-step-workflows) | `modals.rs` | Foreach tab → Workflows → **Manage...** |
+| 6 | [Save Submodule Group](#save-submodule-group) | `modals.rs` | Sidebar selection bar → **Save `@group`** |
+| 7 | [Deinitialize Submodule](#deinitialize-submodule) | `modals.rs` | Details tab → **Deinit...** |
+| 8 | [Edit Submodule Config](#edit-submodule-config) | `modals.rs` | Details tab → **Edit Config...** |
+| 9 | [Move / Relocate Submodule](#move--relocate-submodule) | `modals.rs` | Details tab → **Move...** |
+| 10 | [Create Branch / Manage Branch](#create-branch--manage-branch) | `modals.rs` | Branches / Details / History → **+ New Branch** or **Manage** |
+| 11 | [Add / Edit Remote](#add--edit-remote) | `modals.rs` | Details tab → Remotes → **+ Add Remote** / **Edit** |
+| 12 | [Create Git Tag](#create-git-tag) | `modals.rs` | Details tab / History → **+ New Tag** |
+| 13 | [Confirmation Dialog](#confirmation-dialog) | `modals.rs` | Any destructive action (force push, reset, delete, bulk fleet op) |
+| 14 | [Settings](#settings) | `modals.rs` | `Ctrl+,` / Top bar / Command Palette |
+| 15 | [Add Git Worktree](#add-git-worktree) | `worktree_modals.rs` | Branches → Worktrees → **+ Add Worktree** / Stash spin-out |
+| 16 | [Move Worktree](#move-worktree) | `worktree_modals.rs` | Worktree card → **Move...** |
+| 17 | [Lock Worktree](#lock-worktree) | `worktree_modals.rs` | Worktree card → **Lock** |
+| 18 | [Remove Worktree](#remove-worktree) | `worktree_modals.rs` | Worktree card → **Remove...** |
+| 19 | [Configure Upstream Branch](#configure-upstream-branch) | `worktree_modals.rs` | Current branch row → **Upstream** |
+| 20 | [Recycle Worktree](#recycle-worktree) *(v4.0)* | `worktree_modals.rs` | Worktree card → **Recycle...** |
+| 21 | [Fleet Worktrees](#fleet-worktrees) *(v4.0)* | `worktree_modals.rs` | Worktrees toolbar → **Fleet Worktrees...** |
+| 22 | [Clone Repository](#clone-repository) | `clone_modal.rs` | Welcome Hero / Top bar / Command Palette |
+| 23 | [Initialize New Git Repository](#initialize-new-git-repository) | `clone_modal.rs` | Welcome Hero / Top bar / Command Palette |
+| 24 | [Visual Interactive Rebase](#visual-interactive-rebase) *(v4.0)* | `rebase_modal.rs` | History commit menu → **Interactive Rebase from Here / Root...** |
+| 25 | [Command Palette](#command-palette) | `palette.rs` | `Ctrl+K` / Top bar pill |
+| 26 | [Blame & File History](#blame--file-history) | `blame_panel.rs` | Changes, History, Compare, or Fleet Search → **Blame** / **History** |
+| 27 | [Conventional Commit Composer](#conventional-commit-composer) *(v4.0)* | `diff_panel.rs` | Commit Composer → **Compose...** / `Ctrl+K` |
+| 28 | [PR & Release Summary](#pr--release-summary) *(v4.0)* | `history_panel.rs` | History → Compare → **Generate PR Summary** |
+
+---
+
+## Core Workspace Modals (`src/ui/modals.rs` — 14)
+
+### Add Submodule
+Registers and clones a new Git submodule into the repository (`git submodule add`). Fields: **Repository URL** (required), **Local Path** (optional, e.g., `libs/my-lib`), and **Tracked Branch** (optional, e.g., `main`).
+
+### Remove Submodule
+Deinitializes a direct submodule and removes its entry from `.gitmodules` and the working tree. Includes an optional **Purge cached `.git/modules` directory** checkbox for complete metadata cleanup.
+
+### Foreach Presets
+Two-pane preset manager (**SAVED PRESETS** list on the left, editor form on the right). Configures **Name**, **Description**, **Shell** (`DirectGit`, `PowerShell`, `GitBash`, `Cmd`), multiline **Command**, **Parallel**, **Stop on error** (when sequential), and **Confirm before run**. Supports creating (`+ New Preset`), editing, and deleting presets.
+
+### Branch Across Fleet
+Coordinated branch operations across all checked submodules (with optional **Also apply to root repository** checkbox). Segmented modes: **Create & Switch** (with optional Start Point and *Switch cleanly if branch already exists*), **Switch Existing**, and **Delete Local** (with red *Force delete (`-D`)* option).
+
+### Multi-Step Workflows
+Two-pane pipeline builder (`760px` wide) for chaining conditional Foreach steps. Each step card configures step **Name**, `StepCondition` (`Always`, `CleanOnly`, `DirtyOnly`, `DetachedOnly`), **Shell**, **Command**, step reorder arrows (`↑`/`↓`), removal (`×`), **Parallel** / **Stop on error**, and **Continue workflow if step fails**.
+
+### Save Submodule Group
+Names and persists the currently checked submodules as a local `@group` in [`config.json`](/configuration/config-file/) (`repo_groups`), writing zero files to the repository.
+
+### Deinitialize Submodule
+Clears a submodule's working directory (`git submodule deinit`) while keeping its registration in `.gitmodules`. Offers an amber **Force (`-f`, discards local uncommitted changes)** checkbox.
+
+### Edit Submodule Config
+Edits an existing submodule's **Remote URL** and **Tracked Branch** (leave blank to revert to pinned commit `--default`), then applies and syncs changes via **Apply & Sync**.
+
+### Move / Relocate Submodule
+Relocates a submodule to a new relative path inside the repository (e.g., `packages/my-lib`) via **Move Submodule**.
+
+### Create Branch / Manage Branch
+Dual-mode modal scoped to the focused repository:
+- **Create mode**: **Branch Name**, optional **Start Point** (defaults to `HEAD` or a clicked commit SHA from History), and **Checkout immediately after creating**.
+- **Manage mode**: Inline **Rename**, **Merge into current HEAD**, and **Delete Branch** with optional **Force (`-D`)**.
+
+### Add / Edit Remote
+Adds a new remote (**Name** + **URL**) or updates the fetch/push **URL** of an existing remote (name field locked in edit mode).
+
+### Create Git Tag
+Creates a lightweight or annotated Git tag in the focused repository. Fields: **Tag Name** (e.g., `v1.0.0`), optional **Annotation** (leave blank for lightweight), and optional **Target Ref** (defaults to `HEAD` or a clicked commit SHA).
+
+### Confirmation Dialog
+Generic destructive-action guardrail (`Confirm` red pill, operation summary, **Cancel** / **Proceed** buttons) protecting force pushes, hard resets, branch/tag/remote/stash deletions, file discards, confirmation-flagged presets, bulk fleet tag/pin actions, and Fleet Snapshot restore/delete actions.
+
+### Settings
+Unified configuration modal (`Ctrl+,`) for **Theme** (`Obsidian Dark`, `Crisp Light`, `High Contrast`), **UI Zoom** (`80%–160%`), **Default Shell**, **Max Concurrency** (`1–16`), **External Editor** (with 4 presets), **Commit Templates**, **Default Worktree Seeding Patterns**, **Syntax Highlighting**, **Batch Commit Signature Verification**, **Worktree Post-Create Setup Hook**, and the **Keyboard Shortcuts Recorder** (with conflict guard & unbind). See [Settings & Themes](/configuration/settings-and-themes/).
+
+---
+
+## Git Worktree & Upstream Modals (`src/ui/worktree_modals.rs` — 7)
+
+### Add Git Worktree
+Creates a linked worktree in **New Branch**, **Existing Branch**, or **Detached HEAD** mode with auto-derived sibling folder naming, recursive submodule init (`--init --recursive`), optional `file://` protocol support, **Move uncommitted changes (spin-out)** or **Existing Stash spin-out**, and **Seed local ignored files**. See [Worktrees](/branches-worktrees/worktrees/) and [Spin-Out & Seeding](/branches-worktrees/spin-out-and-seeding/).
+
+### Move Worktree
+Moves an unlocked linked worktree to a new **New Parent** directory (with OS folder picker **Browse...**) and validated **New Folder** name, transparently handling repositories that contain submodules.
+
+### Lock Worktree
+Locks a linked worktree (`git worktree lock`) with an optional **reason** (e.g., `"Mounted on external drive / WIP release"`) to prevent pruning or accidental removal.
+
+### Remove Worktree
+Unregisters and deletes a linked worktree directory while preserving its branch. Displays a locked warning when applicable and switches the checkbox between `--force` and `-f -f` (required to remove locked worktrees).
+
+### Configure Upstream Branch
+Sets or unsets the upstream tracking branch (`git branch --set-upstream-to` / `--unset-upstream`) for a local branch, offering both a remote-branch dropdown picker and direct text entry.
+
+### Recycle Worktree
+Reassigns a clean, unlocked linked worktree to a brand-new branch and start point while preserving ignored build caches (`target/`, `node_modules/`). See [Worktrees](/branches-worktrees/worktrees/).
+
+### Fleet Worktrees
+Batch-creates coordinated linked worktrees across selected submodules using a shared parent directory, folder prefix, branch name, and base ref. See [Worktrees](/branches-worktrees/worktrees/).
+
+---
+
+## Repository Onboarding Modals (`src/ui/clone_modal.rs` — 2)
+
+### Clone Repository
+Clones a remote or local Git repository with live streaming progress bar, current-submodule stage indicator, scrollable 300-line log output, and live cancellation. Supports **Recurse submodules**, **Shallow clone**, **Shallow submodules**, **Partial Clone filters** (`blob:none`, `tree:0`, `--also-filter-submodules`, `--sparse`), optional **Branch**, parallel **Jobs** (default `4`), **Allow local `file://` protocol**, and **Auto-open** upon completion. See [Opening, Cloning & Initializing](/getting-started/repositories/).
+
+### Initialize New Git Repository
+Creates a brand-new local Git repository (`git init`) in a chosen **Target Folder** with configurable **Default Branch** (default: `main`) and optional **Create initial commit** with a generated `README.md` title.
+
+---
+
+## Dedicated Interactive Rebase & Workspace Overlays (5)
+
+### Visual Interactive Rebase (`src/ui/rebase_modal.rs`)
+Non-TTY interactive rebase planner with commit reordering (`↑`/`↓`), `Pick`/`Reword`/`Squash`/`Fixup`/`Drop`/`Edit` actions, inline message editor, stacked `--update-refs` branch pills, locked-worktree warnings, and post-rebase **`Push Stack (--force-with-lease)`**. See [Interactive Rebase & Bisect](/git-workflows/interactive-rebase-and-bisect/).
+
+### Command Palette (`src/ui/palette.rs`)
+Fuzzy-search modal (`Ctrl+K`) indexing global actions, themes, saved workflows, presets, fleet quick ops, repository tabs, submodules, worktrees, and export commands with keyboard navigation (`↑`/`↓`/`Enter`/`Esc`). See [Command Palette](/workspace/command-palette/).
+
+### Blame & File History (`src/ui/blame_panel.rs`)
+Large responsive modal (`320–960px` wide) switching between syntax-highlighted **Blame** (with **`Ignore whitespace (-w)`** toggle, clickable commits, and double-click to open line in editor) and **File History (`--follow`)**, plus an **Open in Editor** shortcut. See [Blame & File History](/git-workflows/blame-and-file-history/).
+
+### Conventional Commit Composer (`src/ui/diff_panel.rs`)
+Modal composer (`Compose...`, `Esc` and backdrop-dismissible) featuring 11 Conventional Commit type pills, auto-suggested scope from staged paths or active submodule, breaking `!` toggle, live 50/72 subject linter, trailers editor, and live formatted preview. See [Committing](/git-workflows/committing/).
+
+### PR & Release Summary (`src/ui/history_panel.rs`)
+Modal summary generator (`Esc` and backdrop-dismissible) producing deterministic Markdown grouped by Conventional Commit type, submodule pointer updates, and diffstat for any `Base..Head` range in `History → Compare`, with **Copy Markdown** and **Export `.md`...** buttons. See [Reflog & Compare](/git-workflows/reflog-and-compare/).
+
+<Aside type="tip" title="Fastest way to reach any modal">
+Press `Ctrl+K` from anywhere in SubFlow and type a few letters of the task—such as `clone`, `worktree`, `settings`, `fleet branch`, or `add sub`—to launch the right modal immediately without hunting through toolbars.
+</Aside>

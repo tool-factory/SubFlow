@@ -1,0 +1,177 @@
+---
+title: Exports & Reports
+description: Export Health Audits, Foreach and Workflow Pipeline runs, and Submodule Pointer Changelogs as GitHub-flavored Markdown or structured JSON for pull requests, release notes, and CI tickets.
+sidebar:
+  order: 2
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+SubFlow provides structured report, snapshot, and patch/bundle exporters—accessible directly from their respective workspace tabs or through the [Command Palette](/workspace/command-palette/)—opening a native OS save dialog with sensible default filenames.
+
+| Export Type | Formats | Default Filename(s) | Where to Trigger |
+| :--- | :--- | :--- | :--- |
+| **Health Audit Report** | Markdown, JSON | `health-audit.md`, `health-audit.json` | [Health tab](/submodules/health-audits/) (`Ctrl+5`) → **Export** dropdown |
+| **Foreach / Pipeline Run Report** | Markdown, JSON | `subflow-run.md`, `subflow-run.json` | [Foreach tab](/automation/foreach-runner/) (`Ctrl+1`) → **Export** dropdown |
+| **Submodule Pointer Changelog** | Markdown | `pointer-changelog.md` | [Pointer Sync tab](/submodules/pointer-sync-and-cascade/) (`Ctrl+4`) → **Export Changelog...** |
+| **PR & Release Summary** | Markdown | `pr-summary.md` | [History → Compare](/git-workflows/reflog-and-compare/) → **Generate PR Summary** → **Export `.md`...** |
+| **Fleet Snapshot** | JSON | `<snapshot-id>.json` | [Pointer Sync → Snapshots](/submodules/topology-and-snapshots/) → **Export JSON...** |
+| **Git Patches & Bundles** | `.patch`, `.bundle` | `0001-*.patch`, `<repo>.bundle` | [History](/git-workflows/patches-bundles-and-security/) / Command Palette (`Ctrl+K`) |
+
+---
+
+## Health Audit Reports
+
+Exports every issue from the latest [Health Audit](/submodules/health-audits/) scan, including severity totals and `safe_for_batch_fix` eligibility.
+
+<Tabs>
+<TabItem label="Markdown (health-audit.md)">
+```markdown
+# SubFlow Health Audit Report — demo-app
+
+- **Total issues:** 3 (1 errors, 2 warnings, 0 info)
+
+| Severity | Submodule | Issue | Safe Auto-Fix |
+| :--- | :--- | :--- | :--- |
+| Error | `libs/auth` | Unpushed submodule commit | No |
+| Warning | `libs/analytics` | URL mismatch between .gitmodules and .git/config | Yes |
+| Warning | `libs/experimental` | Uninitialized submodule | Yes |
+
+## Details
+
+### [Error] `libs/auth` — Unpushed submodule commit
+Commit a1b2c3d does not exist on any remote-tracking branch or tag. Pushing a parent pointer to this commit will break clones & CI.
+```
+</TabItem>
+<TabItem label="JSON (health-audit.json)">
+```json
+{
+  "repo_name": "demo-app",
+  "total_issues": 3,
+  "errors": 1,
+  "warnings": 2,
+  "info": 0,
+  "issues": [
+    {
+      "id": "unpushed:libs/auth",
+      "severity": "Error",
+      "submodule_id": "libs/auth",
+      "title": "Unpushed submodule commit",
+      "detail": "Commit a1b2c3d does not exist on any remote-tracking branch or tag...",
+      "safe_for_batch_fix": false,
+      "fix_label": "Push branch"
+    }
+  ]
+}
+```
+</TabItem>
+</Tabs>
+
+---
+
+## Foreach & Workflow Pipeline Run Reports
+
+Exports the currently active [Foreach Runner](/automation/foreach-runner/) output or multi-step [Workflow Pipeline](/automation/workflow-pipelines/) execution—complete with per-target pass/fail status, durations, and full captured stdout/stderr logs.
+
+<Tabs>
+<TabItem label="Markdown (subflow-run.md)">
+For a single Foreach run:
+
+````markdown
+# SubFlow Foreach Execution Report
+
+- **Command:** `git status -sb`
+- **Shell:** Direct Git
+- **Dry Run:** No
+- **Summary:** 5/5 passed, 0 failed (0.18s)
+
+| Target | Status | Duration |
+| :--- | :--- | :--- |
+| `libs/core` | Succeeded | 0.04s |
+| `libs/ui-kit` | Succeeded | 0.03s |
+
+### `libs/core` (Succeeded)
+
+```text
+## main...origin/main
+```
+````
+
+For a multi-step **Workflow Pipeline**, SubFlow writes `# SubFlow Workflow Pipeline Report — <name>` with total step count and elapsed time, followed by a `## Step N: <step_name> (<status>)` section for every step.
+</TabItem>
+<TabItem label="JSON (subflow-run.json)">
+Single Foreach run (`"kind": "foreach"`):
+
+```json
+{
+  "kind": "foreach",
+  "run_id": 7,
+  "command": "git status -sb",
+  "shell": "Direct Git",
+  "dry_run": false,
+  "elapsed_secs": 0.18,
+  "passed": 5,
+  "failed": 0,
+  "total": 5,
+  "targets": [
+    {
+      "id": "libs/core",
+      "status": "Succeeded",
+      "duration_ms": 42,
+      "lines": ["## main...origin/main"]
+    }
+  ]
+}
+```
+
+Workflow Pipeline run (`"kind": "pipeline"`):
+
+```json
+{
+  "kind": "pipeline",
+  "run_id": 12,
+  "pipeline_name": "Sync Tracked Branches",
+  "dry_run": false,
+  "elapsed_secs": 1.42,
+  "steps": [
+    {
+      "name": "Fetch remotes",
+      "command": "git fetch --all --prune",
+      "status": "Succeeded",
+      "passed": 5,
+      "failed": 0,
+      "total": 5,
+      "targets": []
+    }
+  ]
+}
+```
+</TabItem>
+</Tabs>
+
+---
+
+## Pointer Sync Changelog
+
+Click **Export Changelog...** in the [Pointer Sync](/submodules/pointer-sync-and-cascade/) tab to generate a release-ready Markdown changelog (`pointer-changelog.md`). It includes up to two sections depending on your active workspace state:
+
+1. **`## Working-Tree Pointer Drift`** — Every drifted direct submodule with its `recorded..head` short SHA range and expanded commit log lines.
+2. **`## Ref Comparison Pointer Changes`** — Every gitlink delta from your active [Compare Pointers](/submodules/release-matrix/#compare-pointers) comparison (`old_sha -> new_sha`), preserving `[rewind]` and `[commits not present]` warnings alongside each submodule's commit list.
+
+```markdown
+# Submodule Pointer Changelog — demo-app
+
+## Working-Tree Pointer Drift
+
+### `libs/core` (`1a2b3c4..9f8e7d6`)
+- 9f8e7d6 Add bounded cache eviction
+
+## Ref Comparison Pointer Changes
+
+### `libs/auth` (`44aa110 -> 88cc220`) [rewind]
+- > 88cc220 Revert session timeout override
+```
+
+<Aside type="tip" title="Drop directly into pull request descriptions">
+All three Markdown exporters escape pipe characters inside table cells and use standard GitHub-flavored Markdown so you can paste `pointer-changelog.md` or `health-audit.md` straight into GitHub, GitLab, or Azure DevOps PR descriptions without reformatting.
+</Aside>

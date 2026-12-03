@@ -1,0 +1,70 @@
+---
+import { getCollection } from 'astro:content';
+import {
+  ALL_VERSIONS,
+  buildTargetVersionUrl,
+  detectVersionFromPath,
+} from '@utils/versions';
+
+const baseUrl = import.meta.env.BASE_URL || '/';
+const activeVersion = detectVersionFromPath(Astro.url.pathname, baseUrl);
+
+const allDocs = await getCollection('docs');
+const availableSlugs = new Set<string>(
+  allDocs.map((entry) => {
+    const id = entry.id.replace(/\/index$/, '').replace(/^index$/, '');
+    return id;
+  })
+);
+
+const options = ALL_VERSIONS.map((v) => ({
+  id: v.id,
+  label: v.status === 'latest' ? `${v.label} (latest)` : v.label,
+  href: buildTargetVersionUrl(Astro.url.pathname, v, availableSlugs, baseUrl),
+  selected: v.id === activeVersion.id,
+}));
+const hasMultipleVersions = options.length > 1;
+---
+
+<div class="sf-version-switcher" data-pagefind-ignore>
+  {
+    hasMultipleVersions ? (
+      <>
+        <label for="sf-version-select" class="sr-only">Documentation version</label>
+        <select
+          id="sf-version-select"
+          class="sf-version-select"
+          aria-label="Documentation version"
+          data-sf-version-select
+        >
+          {options.map((opt) => (
+            <option value={opt.href} selected={opt.selected}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </>
+    ) : (
+      <span class="sf-version-select" aria-label="Documentation version">
+        {activeVersion.label}
+      </span>
+    )
+  }
+</div>
+
+<script>
+  function wireVersionSelect() {
+    document.querySelectorAll('[data-sf-version-select]').forEach((el) => {
+      const select = el as HTMLSelectElement;
+      if (select.dataset.wired === 'true') return;
+      select.dataset.wired = 'true';
+      select.addEventListener('change', () => {
+        if (select.value) {
+          window.location.href = select.value;
+        }
+      });
+    });
+  }
+  wireVersionSelect();
+  document.addEventListener('astro:after-swap', wireVersionSelect);
+</script>

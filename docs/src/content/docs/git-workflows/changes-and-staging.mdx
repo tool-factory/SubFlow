@@ -1,0 +1,65 @@
+---
+title: Changes, Diffs & Interactive Staging
+description: Inspect working-tree changes in Unified or Split view with intra-line word diffs, stage or discard individual hunks and lines, and manage files cleanly.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+The **Changes** tab (`Ctrl+2`) operates on the currently focused repository (either the root repo or any initialized submodule) and hosts three segmented sub-views: **Working Tree**, **Stashes**, and **Conflicts**.
+
+## Working Tree File List
+
+The left pane groups working-tree entries into two sections with status codes and inline quick actions:
+
+- **`STAGED`**: Files with staged index changes (`M`, `A`, `D`, `R`, etc.). Each row provides **`−`** (Unstage), **`B`** (Blame), and **`H`** (File history `--follow`).
+- **`CHANGES`**: Modified, deleted, or untracked (`?`) files in the working tree. Each row provides **`+`** (Stage), **`×`** (Discard changes — with confirmation dialog), plus **`B`** and **`H`** for tracked files.
+- Top-right toolbar links let you **Stage all**, **Unstage all**, or open the **`Patch / Bundle ▾`** menu (`Apply .patch (--3way)...`, `Apply Mailbox (git am --3way)...`, `Inspect & Fetch .bundle...` — see [Security, Hooks & Patches](/git-workflows/patches-bundles-and-security/)).
+
+When you stage or unstage the currently viewed file, SubFlow's selection tracker automatically follows that file into its new staged/unstaged bucket instead of losing your place.
+
+## Syntax Highlighting, Diff Controls & Inline Search (v4.0)
+
+Below the primary diff header (file path, status pill, `+additions`/`-deletions`, **Unified | Split**, **Word**, **Blame**, **History**, and **Copy**), a compact **Diff Toolbar** gives full control over how diffs are computed and highlighted:
+
+- **Syntax (`Syntax`)**: Enables SubFlow's zero-dependency pure-Rust syntax highlighter across **11 languages** (`Rust`, `JavaScript/TypeScript`, `Python`, `Go`, `C/C++`, `C#`, `JSON`, `TOML`, `YAML`, `Shell`, and `Markdown`). Persisted in `config.json` and shared across **Working Tree**, **Stashes**, **History**, **Compare**, and **Blame** (automatically bypassed on lines `> 4 KB` or diffs `> 8,000` lines for 60 FPS scrolling).
+- **Ignore Whitespace (`Ignore WS (-w)`)**: Re-fetches the diff with `git diff -w` to hide formatting noise. For safety, hunk and line staging/discarding buttons are automatically disabled with a hover tooltip while `-w` is active so whitespace-stripped patches are never misapplied.
+- **Context Lines (`Context: 3 | 10 | Full`)**: Adjusts unified context (`-U3`, `-U10`, or full-file `-U99999`) asynchronously.
+- **Inline Diff Search (`Find` / `Ctrl+F`)**: Opens an inline search box that highlights all matching occurrences across the diff and displays a live match counter pill (`N matches`).
+
+<DocShot
+  id="06-changes-split-word-diff"
+  alt="SubFlow Changes tab in Split Side-by-Side diff mode with pure-Rust syntax highlighting, diff toolbar controls, and intra-line word-diff highlighting"
+  caption="Changes tab in Split (Side-by-Side) mode with syntax highlighting, Ignore WS (-w), Context selector, Ctrl+F diff search, and intra-line word diffs."
+/>
+
+- **Unified**: Classic single-column patch layout with dual old/new line number gutters, 2px green/red gutter bars, and per-line selection checkboxes.
+- **Split (Side-by-Side)**: Pairs adjacent deletion and addition runs horizontally into synchronized left (old) and right (new) columns so refactors and renamed identifiers are easy to compare.
+- **Word Diff (`Word`)**: Computes intra-line token spans on paired deletion/addition lines and emphasizes the exact changed tokens inside each modified line.
+
+## Hunk & Per-Line Staging, Unstaging & Discarding
+
+For tracked text files (when not binary, brand-new, or whole-file deleted), every diff hunk renders an interactive **Hunk Action Bar** right on its `@@ ... @@` header:
+
+<DocShot
+  id="07-changes-hunk-staging-unified"
+  alt="SubFlow Changes tab in Unified diff mode with selected lines and Stage Hunk, Discard Hunk, Stage selected lines, and Discard selected lines buttons"
+  caption="Interactive Unified diff — check individual + / - lines to stage, unstage, or discard only the exact lines you want."
+/>
+
+| Action | Unstaged View | Staged View | Safety |
+| :--- | :--- | :--- | :--- |
+| **Whole Hunk** | **Stage Hunk** / **Discard Hunk** | **Unstage Hunk** | Applies generated unified patch via `git apply --cached` (or working-tree reverse apply with confirmation for **Discard Hunk**). |
+| **Selected Lines** | Click any `+` or `-` line (in either Unified or Split view) to toggle its selection checkbox, then click **Stage N line(s)**, **Discard N line(s)**, or **Clear**. | Click any `+` or `-` line, then click **Unstage N line(s)** or **Clear**. | Discards always prompt for confirmation before mutating the working tree. |
+
+<Aside type="note">
+  For binary files, SubFlow displays a clean notice explaining that hunk/line staging is unavailable and directs you to file-level **Stage** / **Unstage**. For newly added or deleted files, whole-hunk staging applies cleanly while per-line selection is disabled to keep patches valid.
+</Aside>
+
+## Related Workflows
+
+- Ready to commit? See [Committing, Amending & Templates](/git-workflows/committing/).
+- Need to shelve work in progress? See [Stashes](/git-workflows/stashes/).
+- Hit a merge or rebase conflict? Open [Conflict Resolver](/git-workflows/conflict-resolver/).

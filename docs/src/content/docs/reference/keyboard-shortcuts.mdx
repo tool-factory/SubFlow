@@ -1,0 +1,55 @@
+---
+title: Keyboard Shortcuts
+description: Complete 25-shortcut reference for SubFlow v4.0 covering 19 rebindable ShortcutRegistry actions (tabs, zoom, multi-repo tabs, Command Palette, Settings), inline diff search, execution, and overlay dismissal.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+SubFlow is built for keyboard-first operation across all 8 workspace tabs and the Multi-Repo Tab Bar. In **v4.0**, all **19** global and workspace actions are fully customizable via the **Keyboard Shortcuts Recorder** in [Settings (`Ctrl+,`)](/configuration/settings-and-themes/#custom-keyboard-shortcuts-recorder-v40) with live conflict warnings and one-click **Reset Defaults**.
+
+<Aside type="note" title="macOS modifier note">
+On macOS, `Ctrl+Enter` inside the **Changes** and **Pointer Sync** commit composers and `Ctrl+F` inline diff search use egui's platform `COMMAND` modifier (`Cmd+Enter`, `Cmd+F`), while configurable `ShortcutRegistry` bindings use `Ctrl`.
+</Aside>
+
+---
+
+## Complete Shortcut Reference (25 Shortcuts)
+
+| # | Default Shortcut | Rebindable? | Scope | Action |
+| :---: | :--- | :---: | :--- | :--- |
+| 1 | `Ctrl+K` | **Yes** | Global *(when no modal is open)* | Open or close the [Command Palette](/workspace/command-palette/) |
+| 2 | `Ctrl+O` | **Yes** | Global *(workspace & welcome)* | Open the native **Open Repository Folder** dialog |
+| 3 | `Ctrl+R` | **Yes** | Workspace *(repo open)* | Refresh repository snapshot (tree, status, gitlinks, worktrees) |
+| 4 | `Ctrl+,` | **Yes** | Global *(workspace & welcome)* | Open the unified [Settings](/configuration/settings-and-themes/) modal |
+| 5 | `Ctrl+=` / `Ctrl++` | **Yes** | Global | Zoom UI in by `+10%` (up to `160%`) |
+| 6 | `Ctrl+-` | **Yes** | Global | Zoom UI out by `-10%` (down to `80%`) |
+| 7 | `Ctrl+0` | **Yes** | Global | Reset UI zoom to `100%` |
+| 8 | `Ctrl+T` *(v4.0)* | **Yes** | Global | Open a new [Multi-Repo Workspace Tab](/workspace/multi-repo-tabs/) |
+| 9 | `Ctrl+W` *(v4.0)* | **Yes** | Global | Close the active workspace tab |
+| 10 | `Ctrl+Tab` *(v4.0)* | **Yes** | Global | Cycle forward to the next open workspace tab |
+| 11 | `Ctrl+1` | **Yes** | Workspace *(repo open)* | Switch to **Foreach** tab ([Foreach Runner](/automation/foreach-runner/)) |
+| 12 | `Ctrl+2` | **Yes** | Workspace *(repo open)* | Switch to **Changes** tab ([Changes & Staging](/git-workflows/changes-and-staging/)) |
+| 13 | `Ctrl+3` | **Yes** | Workspace *(repo open)* | Switch to **History** tab ([History & Commit Graph](/git-workflows/history-and-graph/)) |
+| 14 | `Ctrl+4` | **Yes** | Workspace *(repo open)* | Switch to **Pointer Sync** tab ([Pointer Sync & Cascade](/submodules/pointer-sync-and-cascade/)) |
+| 15 | `Ctrl+5` | **Yes** | Workspace *(repo open)* | Switch to **Health** tab ([Health Audits](/submodules/health-audits/)) |
+| 16 | `Ctrl+6` | **Yes** | Workspace *(repo open)* | Switch to **Details** tab ([Details & Config](/submodules/details-and-config/)) |
+| 17 | `Ctrl+7` | **Yes** | Workspace *(repo open)* | Switch to **Branches** tab ([Branches & Worktrees](/branches-worktrees/branches/)) |
+| 18 | `Ctrl+8` | **Yes** | Workspace *(repo open)* | Switch to **Search** tab ([Fleet Code Search](/search/fleet-code-search/)) |
+| 19 | `Ctrl+Enter` | **Yes** | Workspace / Foreach command bar | Execute the current Foreach command across selected targets |
+| 20 | `Ctrl+F` *(v4.0)* | No | Changes → Working Tree | Open and focus inline [Diff Search](/git-workflows/changes-and-staging/#syntax-highlighting-diff-controls--inline-search-v40) with live match counter |
+| 21 | `Enter` | No | Foreach, Search, Compare, Stash & modal inputs | Submit the focused input or active modal form |
+| 22 | `Ctrl+Enter` | No | Commit Composer & Pointer Sync Composer | Commit staged changes or commit selected drifted submodule pointers |
+| 23 | `↑` / `↓` | No | Command Palette | Move highlight up or down through fuzzy-matched palette actions |
+| 24 | `Enter` | No | Command Palette | Execute the currently highlighted palette action |
+| 25 | `Esc` | No | Modals, Shortcut Recorder, Overlays & Filters | Cancel shortcut recording, dismiss any open modal/overlay, or clear the focused filter bar |
+
+---
+
+## Shortcut Gating Rules
+
+- **Modal Isolation**: While any of SubFlow's [28 modals & overlays](/reference/modals-directory/) is open, global `ShortcutRegistry` bindings are suppressed so typing inside form fields stays predictable.
+- **Shortcut Recorder Guard**: While recording a new key chord in Settings, pressing `Esc` cancels recording without dismissing the Settings modal.
+- **ComboBox Protection**: `Esc` dismissal inside modals is delegated to `egui::Modal::should_close()`, ensuring pressing `Esc` closes an open dropdown (`ComboBox`) first without prematurely dismissing the parent modal.
+- **Run Protection**: Global `Ctrl+Enter` for Foreach execution is disabled while a Foreach command or Workflow Pipeline is already running.

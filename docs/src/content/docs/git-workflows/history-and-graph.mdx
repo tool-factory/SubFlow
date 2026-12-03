@@ -1,0 +1,60 @@
+---
+title: Commit History & Visual Graph
+description: Explore topological Bezier commit graphs across single or all branches, filter by message or changed file, and run Checkout, Cherry-Pick, Revert, Reset, Branch, and Tag ops.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+The **History** tab (`Ctrl+3`) provides three segmented sub-views for the focused repository or submodule: **Commits**, **Reflog**, and **Compare**.
+
+<DocShot
+  id="10-history-commit-graph"
+  alt="SubFlow History tab showing a multi-lane Bezier commit graph with branch/tag pills on the left and commit metadata, action bar, file chips, and virtualized patch diff on the right"
+  caption="Visual Bezier commit graph (`All branches` enabled) paired with commit power operations, changed-file chips, and virtualized patch preview."
+/>
+
+## Visual Topological Commit Graph
+
+The left pane renders a virtualized commit list paired with a color-coded topological graph (up to `6` concurrent visual lanes):
+
+- **All branches (`--all`)**: Check **All branches** in the top bar to switch from current-branch history to a full multi-branch topological graph.
+- **Node Styles**:
+  - **Double-ringed circle**: Current `HEAD` commit.
+  - **Hollow-center circle**: Merge commit (`parents.len() > 1`, also tagged with a cyan `merge` badge in the detail pane).
+  - **Solid circle**: Regular single-parent commit.
+- **Ref Pills**: Green for `HEAD`, amber for `tag:`, and violet for local/remote branch names.
+- **Cubic Bezier Curves**: Smoothly connect branch forks and merge-ins across colored rails.
+- **Commit Search & Rich History Filter Bar (v4.0)**: Type into **Search commits (Enter)...** for message search, or click **`Filters`** to expand the collapsible filter bar supporting **`Author`**, **`Since`**, **`Until`**, **`Path`**, and **`Pickaxe (-S)`** (finds commits that added or removed a specific symbol or string), plus **Apply** and **Clear Filters**.
+
+## Commit Inspector, Signatures & Changed-File Chips
+
+Clicking any commit loads its full metadata, syntax-highlighted patch, and lazy cryptographic signature status in the right pane:
+- **Header**: Commit subject, ref pills, `merge` pill, short SHA (hover for full 40-char SHA), author, relative timestamp, **GPG/SSH Signature Pill** (`✓ Verified`, `Unsigned`, `Valid (Untrusted Key)`, `Bad Signature`, etc. with signer/key/SSH-hint hover tooltip), `+additions` / `-deletions` counts, and **Copy** patch button.
+- **Changed Files Chip Bar**: Bounded scrollable strip listing `All files (N)` plus one chip per touched file (`M`, `A`, `D`, etc.).
+  - **Left-click** any file chip to filter the diff below to that single file (and reveal inline **Blame** / **File History** buttons).
+  - **Right-click** any file chip to open **Blame File**, **File History (`--follow`)**, or **Open in Editor** (see [Blame & File History](/git-workflows/blame-and-file-history/)).
+
+## Commit Power Operations
+
+Every commit exposes a complete set of Git history operations — available both in the **Commit Action Bar** (right pane) and via **right-clicking any commit row** in the graph:
+
+| Operation | Behavior & Safety |
+| :--- | :--- |
+| **Checkout** | Checks out the commit SHA as a detached `HEAD`. |
+| **Cherry-Pick** | Applies the commit onto your current `HEAD`. If conflicts occur, resolve them directly in [Conflict Resolver](/git-workflows/conflict-resolver/). |
+| **Revert** | Creates a new commit reversing the selected commit (with confirmation). For merge commits, automatically uses mainline parent `-m 1` (`Revert Merge Commit (-m 1)...`). |
+| **Reset ▾** (`Soft` / `Mixed` / `Hard`) | Resets the current branch to the selected SHA with confirmation:<br/>• **Soft (`--soft`)**: Keeps changes staged.<br/>• **Mixed (`--mixed`)**: Keeps changes in the working tree, unstaged.<br/>• **Hard (`--hard`)**: Discards staged and working-tree changes. |
+| **Branch Here** | Opens the Create Branch modal with `start_point` pre-filled to this commit SHA. |
+| **Tag Here** | Opens the Create Tag modal with `target_ref` pre-filled to this commit SHA. |
+| **Compare w/ HEAD** | Switches to **History → Compare** pre-filled with `Base = <sha>`, `Head = HEAD`, in 3-dot (`...`) mode. |
+| **Interactive Rebase from Here / Root...** | Opens the [Visual Interactive Rebase](/git-workflows/interactive-rebase-and-bisect/#visual-interactive-rebase---update-refs) modal (`--update-refs`, `--autostash`, inline reword/squash). |
+| **Start Bisect / Mark as Bisect Bad** | Launches the [Visual `git bisect`](/git-workflows/interactive-rebase-and-bisect/#visual-git-bisect--submodule-culprit-drill-down) banner with automated test runner and submodule drill-down. |
+| **Export `.patch...` / Export `.bundle...`** | Exports the commit as a `.patch` file (`git format-patch`) or an offline `.bundle` archive (see [Patches, Bundles & Security](/git-workflows/patches-bundles-and-security/)). |
+| **Copy SHA** | Copies the full 40-character commit SHA to the clipboard. |
+
+<Aside type="tip" title="Accidentally ran a Hard Reset?">
+  Every branch move and reset is recorded in Git's reflog. Switch straight to **History → Reflog** (see [Reflog Time-Machine & Ref Compare](/git-workflows/reflog-and-compare/)) to create a rescue branch or reset back using the commit's immutable SHA.
+</Aside>

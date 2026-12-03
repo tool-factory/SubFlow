@@ -1,0 +1,81 @@
+---
+title: Opening, Cloning & Initializing Repositories
+description: Open existing repositories or linked worktrees, run streaming recursive submodule clones with cancellation, and initialize fresh Git repositories.
+sidebar:
+  order: 3
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+SubFlow provides three first-class entry points for working with Git repositories, all accessible from the **Welcome Hero**, the **Top Toolbar repository dropdown**, or the **Command Palette** (`Ctrl+K`).
+
+## Opening an Existing Repository
+
+- Press `Ctrl+O` (or click **Open Repository**) to launch the native OS folder picker.
+- Select either a standard repository root or a **linked Git worktree** directory — SubFlow detects linked worktrees automatically and wires up both the top-bar Worktree Switcher and the linked-worktree Live Watcher.
+- Up to **15** recently opened repositories are remembered in your user configuration (deduplicated across path casing and slash styles on Windows). Click any recent entry to switch immediately, or click `×` on the Welcome screen to remove it from the list.
+- You can also launch SubFlow from a terminal directly into a folder:
+  ```bash
+  subflow /path/to/repo
+  ```
+
+## Streaming Recursive Clone
+
+Cloning a repository with deep nested submodules is built directly into the **Clone Repository** modal (`Clone repository (with submodules)...`), wrapping `git clone --progress` with live progress parsing and safe cancellation.
+
+<DocShot
+  id="02-clone-modal-progress"
+  alt="SubFlow Clone Repository modal showing live progress bar, percentage badge, active submodule pill, and streaming clone output"
+  caption="Clone Repository modal with live progress bar, active submodule badge, streaming terminal output, Copy button, and Cancel Clone control."
+/>
+
+### Clone Modal Options
+
+| Field / Option | Default | Behavior |
+| :--- | :--- | :--- |
+| **Repository URL** | Empty | Supports HTTPS, SSH (`git@host:org/repo.git`), and local filesystem paths. Automatically derives **Folder Name** until you edit it manually. |
+| **Parent Folder** | Current repo parent (if any) | Destination parent directory (created automatically if it does not exist). Includes a native **Browse...** folder picker. |
+| **Folder Name** | Auto-derived from URL | Validated as a single safe directory name (rejects path separators or traversal). Fails cleanly if the target folder already exists and is non-empty. |
+| **Branch** | Remote default | Optional `-b <branch>` override. |
+| **Jobs (`-j`)** | `4` (`1–16`) | Parallel submodule fetch/clone workers passed when recursive cloning is enabled. |
+| **Recurse submodules** | Checked (`true`) | Passes `--recurse-submodules -j <jobs>` so nested submodules are cloned in one pass. |
+| **Shallow (`--depth 1`)** | Unchecked | Clones the root repository with `--depth 1`. |
+| **Shallow submodules** | Unchecked | Shown when **Recurse submodules** is checked; passes `--shallow-submodules`. |
+| **Partial Clone** *(v4.0)* | `Full` | Choose **Full**, **Blobless (`--filter=blob:none`)**, or **Treeless (`--filter=tree:0`)** for fast partial clones of large repositories. |
+| **Also filter submodules** *(v4.0)* | Unchecked | Shown when **Recurse submodules** and a Partial Clone filter are active; passes `--also-filter-submodules`. |
+| **Sparse (`--sparse`)** *(v4.0)* | Unchecked | Initializes cone-mode sparse-checkout during clone (manage directories later in **Details → Sparse-Checkout**). |
+| **Open repository automatically when done** | Checked (`true`) | Opens the newly cloned workspace immediately upon exit code `0`. |
+| **Allow local `file://` submodules** | Auto-enabled only for local URLs | Passes `-c protocol.file.allow=always` before `clone`. Disabled by default for remote URLs for security (`CVE-2022-39253`). |
+
+### Live Progress, Logs & Clean Cancellation
+
+While a clone is running:
+- SubFlow parses Git's `--progress` stream in real time to display the current **stage**, completion **percentage badge**, animated/determinate **progress bar**, and the **active submodule pill** (detected from `Cloning into '...'`).
+- Up to `300` lines of streaming stdout/stderr output appear in the embedded terminal box with a one-click **Copy** button.
+- Clicking **Cancel Clone** terminates the active Git process and **removes the partially created destination directory** (only when the folder did not exist before cloning) so you are not left with a broken half-cloned tree.
+
+<Aside type="note">
+  If you close the modal while no clone is running, inputs reset on next open. If you reopen the modal while a clone is already in flight, SubFlow preserves the live progress and log buffer without interrupting the background clone.
+</Aside>
+
+## Initializing a New Repository
+
+Choose **Init New Repo...** (from the Welcome Hero, repository dropdown, or `Ctrl+K`) to bootstrap a fresh Git repository ready for adding submodules:
+
+<Steps>
+1. Choose or type the **Target Folder** (created automatically if missing).
+2. Set the **Default Branch** (defaults to `main`, passed via `git init -b <branch>`).
+3. Keep **Create README.md & initial commit** checked if you want SubFlow to generate a starter `README.md` (using the optional **README Title** or the folder name) and commit it immediately so you can register submodules right away.
+4. Click **Initialize Repository** (or press `Enter`). SubFlow initializes and opens the new workspace automatically.
+</Steps>
+
+## Submodule Bootstrap Actions After Opening
+
+If you opened an existing repository whose submodules are not yet initialized (`uninit` in the tree), use the **Actions** menu in the top toolbar:
+- **Update (`--init --recursive`)**: Initializes and checks out all recorded commits recursively.
+- **Update Remote (`--remote`)**: Updates submodules to the latest commits on their tracked remote branches.
+- **Update Shallow (`--depth 1`)**: Shallow-initializes submodules to save disk space and bandwidth.
+- **Sync Submodule URLs**: Runs `git submodule sync --recursive` when `.gitmodules` URLs have changed.
+- **Absorb `.git` Dirs**: Runs `git submodule absorbgitdirs` to relocate embedded submodule `.git` directories into `.git/modules/`.
+- **+ Add Submodule...**: Registers a new submodule into the repository (see [Submodule Details & Configuration](/submodules/details-and-config/)).

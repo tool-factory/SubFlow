@@ -1,0 +1,73 @@
+---
+title: Quick Start
+description: Launch SubFlow, open or clone a submodule-heavy repository, run your first parallel foreach command, and inspect diffs across tabs.
+sidebar:
+  order: 2
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+This guide walks you from the Welcome screen through your first parallel `foreach` run, submodule focus switch, and daily Git inspection in under five minutes.
+
+## 1. Launch on the Welcome Hero Screen
+
+When started without a repository path argument, SubFlow displays the centered Welcome Hero card with three primary actions — **Open Repository** (`Ctrl+O`), **Clone Repository...**, and **Init New Repo...** — alongside your up to 15 **Recent Repositories** (each with one-click reopen or `×` removal) and the global **Command Palette** (`Ctrl+K`).
+
+<DocShot
+  id="01-welcome-hero"
+  alt="SubFlow Welcome Hero screen with Open Repository, Clone Repository, Init New Repo, and Recent Repositories"
+  caption="Welcome Hero screen — open an existing repository, run a streaming recursive clone, initialize a new repo, or reopen recent workspaces."
+/>
+
+<Aside type="tip" title="Try SubFlow safely with a local sandbox">
+  Want a realistic multi-submodule test repository before opening production code? Run `.\scripts\create-sample-repo.ps1` (from the SubFlow repo root) to generate `sample-sandbox/demo-app` with nested submodules, pointer drift, detached HEADs, and uninitialized entries, then open `sample-sandbox\demo-app` in SubFlow.
+</Aside>
+
+## 2. Open a Repository & Tour the Workspace
+
+<Steps>
+1. Click **Open Repository** (or press `Ctrl+O`) and select any Git repository root or linked Git worktree folder.
+2. SubFlow scans the root repository and recursively discovers all submodules (including nested children) without modifying `.git/index` (`GIT_OPTIONAL_LOCKS=0`), then populates the **Left Sidebar** and **Central Workspace**.
+3. Notice the three core regions:
+   - **Top Toolbar**: Repository dropdown, quick **Worktree Switcher** (when multiple worktrees exist), focused submodule breadcrumb pill, **drifted** / **health** status pills, **Fleet** and **Actions** menus, **Refresh** (`Ctrl+R`), **Ctrl+K** palette trigger, and **Settings** (`Ctrl+,`).
+   - **Left Sidebar**: Search box, 5 filter pills (`All`, `Dirty`, `Drift`, `Detached`, `Uninit`), root repository row, recursive submodule tree with target checkboxes, saved `@groups`, quick selection helpers (`All`, `None`, `Dirty`, `Drift`), and scope checkboxes (`Include root`, `Nested`).
+   - **Central Workspace**: The Spotlight-style **Foreach Command Bar** pinned above the 8 workspace tabs (`Ctrl+1` through `Ctrl+8`).
+</Steps>
+
+<DocShot
+  id="03-workspace-overview-foreach-split"
+  alt="SubFlow main workspace showing the recursive submodule tree, foreach bar, Output tab in Split mode, and bottom status bar"
+  caption="Main workspace after running `git status -sb` across selected submodules in Split output view."
+/>
+
+## 3. Run Your First Parallel Foreach Command
+
+<Steps>
+1. Select target submodules using the checkboxes in the left sidebar — or leave all checkboxes unchecked to target every currently visible submodule in the filtered tree.
+2. In the top **Foreach Command Bar**, keep the default `git` (`Direct git`) shell and enter `git status -sb`, or pick a built-in command from the **Presets** menu (such as **Fetch All (--prune)** or **Last Commit Summary**).
+3. Click the execution options pill (default `∥×4`) if you want to adjust concurrency (`1–16` workers) or click **Dry Run (preview only)** to preview expanded commands without running them.
+4. Press `Ctrl+Enter` (or click **Run (N)**). SubFlow switches to the **Output** tab (`Ctrl+1`) and streams stdout/stderr live in either **Split** (per-submodule list + terminal pane) or **Combined** mode.
+</Steps>
+
+## 4. Focus a Submodule & Navigate the 8 Tabs
+
+Click any row name in the left sidebar (either the root repository or any submodule) to change the active **Focus**. Every focused tab immediately updates to inspect that repository:
+
+| Shortcut | Tab | What It Shows |
+| :--- | :--- | :--- |
+| `Ctrl+1` | **Output** | Live streaming output for single Foreach runs and Multi-Step Workflow pipelines. |
+| `Ctrl+2` | **Changes** | Working Tree diffs (Unified/Split, word diff, hunk/line staging), **Stashes**, and **Conflicts**. |
+| `Ctrl+3` | **History** | Visual Bezier commit graph, commit power ops, **Reflog** time-machine, and **Compare** refs. |
+| `Ctrl+4` | **Sync** | Parent pointer sync, **Bottom-Up Cascade**, **Topology DAG**, **Fleet Snapshots**, **Release Matrix**, and **Compare Pointers**. |
+| `Ctrl+5` | **Health** | 10-check repository, submodule, worktree, diamond-skew & LFS integrity audit with one-click safe repairs. |
+| `Ctrl+6` | **Details** | Submodule metadata, URL/tracking config, remotes, tags, **Git Hooks Inspector**, **Sparse-Checkout**, **Git LFS**, and quick fetch/pull/push. |
+| `Ctrl+7` | **Branches** | Local & remote branch manager plus full linked Git **Worktrees** & Fleet Worktrees engine. |
+| `Ctrl+8` | **Search** | Parallel `git grep` code search across root and all initialized submodules. |
+
+## Where to Go Next
+
+- Learn all ways to bring repositories into SubFlow in [Repositories: Open, Clone & Init](/getting-started/repositories/).
+- Master sidebar filters, `@groups`, and context menus in [Submodule Tree & Groups](/workspace/submodule-tree/).
+- Dive into [Foreach Runner](/automation/foreach-runner/) and [Workflow Pipelines](/automation/workflow-pipelines/).
+- Review all 25 keyboard shortcuts in [Keyboard Shortcuts](/reference/keyboard-shortcuts/).

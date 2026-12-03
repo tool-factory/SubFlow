@@ -1,0 +1,73 @@
+---
+title: Foreach Runner
+description: Execute commands across selected submodules in parallel or sequentially with 4 shells, 6 template variables, dry-run previews, log filtering, and rerun-failed recovery.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+SubFlow replaces fragile `git submodule foreach` one-liners with a visual, pinned **Foreach Command Bar** and a live streaming **Output** tab (`Ctrl+1`).
+
+<DocShot
+  id="03-workspace-overview-foreach-split"
+  alt="SubFlow Foreach Runner showing the Spotlight-style command bar, Split output view with per-submodule status dots and durations, and terminal log pane"
+  caption="Foreach Runner in Split mode — target status dots and elapsed durations on the left, streaming stdout/stderr terminal on the right."
+/>
+
+## Four Supported Shells
+
+Use the shell selector pill on the left side of the Foreach bar to choose how each target executes your command:
+
+| Pill Label | Full Name | Behavior & When to Use |
+| :--- | :--- | :--- |
+| `git` | **Direct git** (default) | Parses arguments with `shlex` and invokes the `git` binary directly (no shell interpolation overhead). Best for single Git commands (`git fetch --all --prune`, `git status -sb`). |
+| `pwsh` | **PowerShell** | Invokes `pwsh` (PowerShell 7+) if present, falling back to `powershell.exe` on Windows. Use for PowerShell pipelines, scripts, or Windows tooling. |
+| `sh` | **Git Bash (sh)** | Invokes Git for Windows `sh.exe` on Windows (auto-detected via `git --exec-path`) or `/bin/sh` on Unix. Ideal for `&&` chains like `git checkout {tracked_branch} && git pull --ff-only`. |
+| `cmd` | **CMD** | Invokes Windows Command Processor (`cmd.exe`) for legacy batch scripts. |
+
+## Template Variables & Environment Injection
+
+Every command supports **6 template variables** expanded in a single left-to-right pass (so values containing braces are never double-expanded). On the empty Output screen, you can also click token chips to append them straight into the command input.
+
+The same 6 variables are simultaneously injected as **environment variables** into every child process:
+
+| Template Token | Env Var | Resolved Value |
+| :--- | :--- | :--- |
+| `{name}` | `name` | Logical submodule name from `.gitmodules` (or `<repo_name> (root)` for root). |
+| `{sm_path}` | `sm_path` | Normalized forward-slash relative path from repository root (`.` for root). |
+| `{displaypath}` | `displaypath` | Same normalized relative path as `{sm_path}` (matches standard `git submodule foreach`). |
+| `{sha1}` | `sha1` | Current checked-out `HEAD` SHA (or recorded SHA if uninitialized). |
+| `{toplevel}` | `toplevel` | Absolute filesystem path to the root repository. |
+| `{tracked_branch}` | `tracked_branch` | Configured `.gitmodules` tracking branch, falling back to `main` when unset or `.`. |
+
+## Execution Modes, Dry Run & Cancellation
+
+Click the execution mode pill (`∥×4` or `seq`) next to the **Run** button to configure execution:
+
+- **Parallel execution** (default): Runs targets concurrently across `1–16` worker threads (configured default: `4`).
+- **Sequential execution**: Runs targets one-by-one in tree order, with an optional **Stop on first error** checkbox to halt remaining targets immediately on any non-zero exit code.
+- **Dry Run (preview only)**: Prints the exact expanded command and working directory for every target without spawning any subprocesses — displayed with a `dry run` badge in the Output header.
+- **Cancel (`■ Stop`)**: Clicking the red **■ Stop** button while a run is active cancels queued targets and terminates running subprocesses cleanly.
+
+<Aside type="tip" title="Destructive confirmation guard">
+  When you load a preset marked **Confirm before run** (such as built-in **Reset Hard & Clean**), an amber `! confirm` badge arms inside the Foreach bar and SubFlow prompts for explicit confirmation before running. Editing the command text disarms the preset flag automatically.
+</Aside>
+
+## Inspecting Output, Filtering & Rerunning Failed Targets
+
+The **Output** tab (`Ctrl+1`) provides rich inspection tools for active and completed runs:
+
+- **Summary Strip**: Shows pass/total counts (`N / M ok`), failure pill (`K failed`), active worker count (`running`), and total elapsed seconds.
+- **Split vs. Combined View**:
+  - **Split**: Select any target on the left (showing its status dot and per-target duration) to read its dedicated terminal stream (`stdout`, `stderr`, `system` color-coded), exit code pill (`ok`, `exit <code>`, `cancelled`, `skipped`), working path, and single-target **Copy**.
+  - **Combined**: Interleaved chronological stream across all targets prefixed with each target's ID.
+- **Live Log Filter**: Type in `Filter logs...` to filter output lines in real time by log text or target ID.
+- **Auto-scroll Toggle**: Automatically follows streaming output; toggle off to read earlier lines without jumping.
+- **Rerun failed (`K`)**: After a run finishes with one or more failures, click **Rerun failed** to immediately re-execute the same command strictly on the failed targets.
+- **Copy & Export**: Copy all target logs to clipboard with **Copy**, or open **Export ▾** to save a Markdown (`.md`) or JSON (`.json`) run report (see [Exports & Reports](/configuration/exports-and-reports/)).
+
+<Aside type="note">
+  Log buffers are bounded at `5,000` lines per target and `10,000` lines in the combined view to guarantee constant memory usage even on chatty builds.
+</Aside>

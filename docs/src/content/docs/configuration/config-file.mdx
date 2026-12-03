@@ -1,0 +1,106 @@
+---
+title: Config File & Persistence
+description: Locate SubFlow's local config.json file, inspect every persisted schema key, and understand atomic writes, corrupt-file backups, and zero-dotfile repository guarantees.
+sidebar:
+  order: 3
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+SubFlow follows a strict **zero-dotfile policy**: it never creates `.subflow*` files, caches, or metadata inside your Git repositories. All preferences, saved `@groups`, custom presets, workflow pipelines, commit templates, and per-repo worktree seeding patterns live in a single user-level `config.json`.
+
+---
+
+## File Location
+
+SubFlow resolves its configuration path using standard OS conventions (`directories::ProjectDirs::from("dev", "subflow", "SubFlow")`):
+
+<Tabs>
+<TabItem label="Windows">
+```text
+%APPDATA%\subflow\SubFlow\config\config.json
+```
+</TabItem>
+<TabItem label="macOS">
+```text
+~/Library/Application Support/dev.subflow.SubFlow/config.json
+```
+</TabItem>
+<TabItem label="Linux">
+```text
+$XDG_CONFIG_HOME/subflow/config.json
+# Fallback when XDG_CONFIG_HOME is unset:
+~/.config/subflow/config.json
+```
+</TabItem>
+</Tabs>
+
+---
+
+## Atomic Writes, Corrupt Backups & Migrations
+
+SubFlow protects your configuration against crashes, power loss, and manual editing typos:
+
+- **Atomic writes (`save_to`)** — Every save writes pretty-printed JSON to a sibling temporary file (`config.json.tmp.<pid>.<nanos>`), flushes it to disk via `file.sync_all()`, and atomically renames it over `config.json`.
+- **Automatic corrupt-file recovery (`load_from`)** — If `config.json` cannot be parsed as valid JSON or fails schema deserialization, SubFlow copies the broken file to `config.json.corrupt.<YYYYMMDDHHMMSS>.bak` before restoring defaults so manual customizations are never silently lost.
+- **Built-in preset & workflow sync** — On startup, SubFlow merges any newly shipped built-in presets or workflows unless their ID appears in `dismissed_builtins`. Deleting a built-in records its ID in `dismissed_builtins` so it stays removed across upgrades.
+- **Cross-platform path normalization** — Keys in `repo_groups`, `worktree_copy_patterns`, and `recent_repos` are normalized (stripping Windows `\\?\` verbatim prefixes, unifying separators, and lowercasing keys on Windows) to prevent duplicate entries.
+- **v2 → v3 upgrade migration** — Legacy configs where `theme_mode` is absent and `dark_mode` is `false` automatically migrate to `theme_mode: "CrispLight"`. `ui_zoom` is validated and clamped to `0.8..=1.6`, and `default_concurrency: 0` falls back to `4`.
+
+<Aside type="note" title="Ephemeral mode for automation & tests">
+`AppConfig` also contains an internal `ephemeral: bool` flag marked `#[serde(skip)]`. It is never serialized to `config.json`; when enabled (used by SubFlow's headless test suite and screenshot automation harness), `AppConfig::save()` short-circuits as a no-op and background filesystem watchers are disabled.
+</Aside>
+
+---
+
+## Complete `config.json` Schema Reference
+
+All **22** persisted top-level keys in `AppConfig` (`src/config/mod.rs`), plus Fleet Snapshots stored alongside `config.json` in `<config_dir>/snapshots/*.json`:
+
+| Key | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `recent_repos` | `string[]` | `[]` | Recently opened repository paths (deduplicated, capped at **15** entries). |
+| `presets` | `CommandPreset[]` | 6 built-in presets | Saved single-command Foreach presets (`id`, `name`, `description`, `command`, `shell`, `parallel`, `stop_on_error`, `requires_confirmation`, `builtin`). |
+| `workflows` | `WorkflowPipeline[]` | 3 built-in pipelines | Multi-step conditional pipelines (`id`, `name`, `description`, `steps[]`, `builtin`). Each step includes `condition` (`Always`, `CleanOnly`, `DirtyOnly`, `DetachedOnly`) and `continue_on_step_failure`. |
+| `repo_groups` | `Record<Path, SubmoduleGroup[]>` | `{}` | Saved `@group` selections keyed by normalized repository root path (`name`, `member_ids[]`). |
+| `history` | `HistoryEntry[]` | `[]` | Recent Foreach execution history (`command`, `shell`, `timestamp`, `target_count`), deduplicated by `(command, shell)` and capped at **50** entries. |
+| `default_shell` | `ShellMode` | `"DirectGit"` | Default runner shell: `"DirectGit"`, `"PowerShell"`, `"GitBash"`, or `"Cmd"`. |
+| `default_concurrency` | `number` | `4` | Default parallel worker count for Foreach execution (`1`–`16`). |
+| `dark_mode` | `boolean` | `true` | Legacy dark/light boolean kept in sync with `theme_mode` (`false` only for `CrispLight`). |
+| `theme_mode` | `ThemeMode` | `"ObsidianDark"` | Active visual palette: `"ObsidianDark"`, `"CrispLight"`, or `"HighContrast"`. |
+| `ui_zoom` | `number` | `1.0` | Interface zoom multiplier clamped to `0.8`–`1.6` (`80%`–`160%`). |
+| `commit_templates` | `CommitTemplate[]` | 3 built-in templates | Reusable commit templates (`id`, `name`, `body`) shown in the Commit Composer. |
+| `external_editor` | `string` | `""` | External editor launch template supporting `{file}` and `{line}` tokens. |
+| `worktree_copy_patterns` | `Record<Path, string[]>` | `{}` | Per-repository relative ignored-file seeding patterns keyed by normalized repository root path. |
+| `default_worktree_copy_patterns` | `string[]` | `[".env", ".env.local", ".vscode/settings.json"]` | Global fallback ignored-file seeding patterns for repositories without a per-repo override. |
+| `live_watch_enabled` | `boolean` | `true` | Enables or disables the debounced background filesystem & Git metadata watcher. |
+| `dismissed_builtins` | `string[]` | `[]` | IDs of built-in presets or workflows explicitly deleted by the user so they are not re-added on launch. |
+| `worktree_setup_hooks` *(v4.0)* | `Record<Path, WorktreeSetupHook>` | `{}` | Per-repository post-create worktree setup hooks (`command`, `shell`, `enabled`). |
+| `keybindings` *(v4.0)* | `Record<ShortcutAction, KeyChord>` | 19 defaults | Custom keyboard shortcuts (`ctrl`, `alt`, `shift`, `key`); missing actions auto-backfill from defaults on load. |
+| `open_tabs` *(v4.0)* | `string[]` | `[]` | Restored workspace tab repository paths in tab order. |
+| `active_tab_index` *(v4.0)* | `number` | `0` | Zero-based index of the active tab restored on startup. |
+| `verify_signatures_batch` *(v4.0)* | `boolean` | `false` | Opt-in batch verification of top 20 commit signatures when History loads. |
+| `diff_syntax_highlighting` *(v4.0)* | `boolean` | `true` | Enables pure-Rust syntax highlighting across Diff, Blame, Stash, History, and Compare viewers. |
+
+### Example `config.json` Excerpt
+
+```json
+{
+  "recent_repos": [
+    "C:\\dev\\demo-app"
+  ],
+  "default_shell": "DirectGit",
+  "default_concurrency": 4,
+  "dark_mode": true,
+  "theme_mode": "ObsidianDark",
+  "ui_zoom": 1.0,
+  "external_editor": "code --goto \"{file}:{line}\"",
+  "default_worktree_copy_patterns": [
+    ".env",
+    ".env.local",
+    ".vscode/settings.json"
+  ],
+  "live_watch_enabled": true,
+  "dismissed_builtins": []
+}
+```

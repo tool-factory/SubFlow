@@ -1,0 +1,83 @@
+---
+title: Branches Management
+description: Filter local and remote branches, inspect upstream ahead/behind tracking and worktree ownership, and run checkout, rebase, merge, compare, upstream, and delete operations.
+sidebar:
+  order: 1
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+The **Branches** tab (`Ctrl+7`) provides a unified workspace for managing both **Branches** and **[Worktrees](/branches-worktrees/worktrees/)** on whichever repository is currently focused (root or any initialized submodule).
+
+<DocShot
+  id="19a-branches-list"
+  alt="SubFlow Branches tab showing Branches and Worktrees switcher, search bar, All/Local/Remote filter, and local and remote branch cards with tracking pills and inline actions"
+  caption="Branches view (Ctrl+7) showing local and remote branches, upstream ahead/behind badges, linked-worktree ownership pills, and inline Git actions."
+/>
+
+---
+
+## Filtering & Search
+
+SubFlow enumerates branches via `git for-each-ref --sort=-HEAD --sort=-committerdate` across `refs/heads` and `refs/remotes` (filtering out symbolic remote `HEAD` pointers such as `origin/HEAD`).
+
+- **Instant Search Bar** — Matches case-insensitively across branch name, upstream ref, short commit SHA, commit subject, and linked worktree path. Press `Esc` while the search field is focused (or click `×`) to clear.
+- **Scope Segmented Control** — Switch between **`All`**, **`Local`**, and **`Remote`** branches.
+- **Header Controls** — Click **+ New Branch** to open the [Create Branch](/reference/modals-directory/#create-branch--manage-branch) modal, or **Refresh** to reload branch and worktree metadata.
+
+<Aside type="note" title="Uninitialized submodules">
+If the focused submodule has not been initialized yet, the Branches & Worktrees tab displays a clean prompt instructing you to run **Update (--init)** first.
+</Aside>
+
+---
+
+## Reading Branch Cards
+
+Every branch row displays a semantic status dot, branch name, short commit SHA, relative committer date, and commit subject, plus contextual pills:
+
+| Indicator / Pill | Meaning |
+| :--- | :--- |
+| **Accent left bar + `HEAD` pill** | Currently checked-out branch in the focused repository. |
+| **`origin/branch  ↑A ↓B`** | Upstream tracking ref and ahead/behind commit counts (amber when diverged or unpushed). |
+| **`origin/branch  gone`** | Red pill indicating the remote upstream branch was pruned or deleted on the remote. |
+| **`wt: <folder>`** (violet pill) | Local branch is currently checked out in another linked worktree (hover for full path). |
+
+---
+
+## Local Branch Actions
+
+Available inline controls adapt automatically to each branch's state:
+
+- **On the current `HEAD` branch:**
+  - **Upstream** — Opens the [Configure Upstream Branch](/reference/modals-directory/#configure-upstream-branch) modal to set a remote tracking branch (or click **Unset Upstream**).
+  - **Manage** — Opens the [Manage Branch](/reference/modals-directory/#create-branch--manage-branch) modal to rename, merge, or delete.
+- **On a local branch checked out in another worktree:**
+  - Because Git forbids checking out the same branch in two worktrees simultaneously, SubFlow replaces **Checkout** with **Open Worktree** so you can jump straight to that worktree in SubFlow.
+  - **Compare** and **Manage** remain available.
+- **On any other local branch:**
+  - **Checkout** — Switches the focused repository to the branch.
+  - **Rebase** — Rebases the current `HEAD` onto the selected branch.
+  - **Merge** — Merges the selected branch into the current `HEAD`.
+  - **+ Worktree** — Opens the [Add Git Worktree](/branches-worktrees/worktrees/#adding-a-worktree) modal pre-filled with this branch in **Existing Branch** mode.
+  - **Compare** — Opens [Ref Compare](/git-workflows/reflog-and-compare/) diffing the branch against `HEAD`.
+  - **Manage** — Rename, merge into `HEAD`, or delete (with optional **Force (`-D`)**).
+
+---
+
+## Remote Branch Actions
+
+Remote-tracking branches appear in the **REMOTE BRANCHES** section with a cyan status dot:
+
+- **Checkout & Track** — Creates a local tracking branch derived from the remote ref (e.g., `origin/release-v2` → `release-v2`) and checks it out.
+- **Compare** — Compares the remote ref against `HEAD` in the [History & Compare](/git-workflows/reflog-and-compare/) view.
+- **Delete Remote** — Deletes the branch on the remote repository behind a confirmation dialog.
+
+---
+
+## In-Progress Rebase Banner
+
+Whenever the focused repository has an active rebase in progress (`RepoOpState::rebase_in_progress`), an amber banner docks at the top of the **Branches & Worktrees** tab with two immediate controls:
+
+- **Continue Rebase** — Runs `git rebase --continue` after you have resolved conflicts and staged files in the [Conflict Resolver](/git-workflows/conflict-resolver/).
+- **Abort Rebase** — Runs `git rebase --abort` to restore the branch to its pre-rebase commit.

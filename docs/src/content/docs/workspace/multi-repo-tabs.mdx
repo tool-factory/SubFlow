@@ -1,0 +1,95 @@
+---
+title: Multi-Repo Tabs & CLI Handoff
+description: Open multiple repositories and linked worktrees side-by-side in isolated WorkspaceSession tabs, restore open tabs across launches, and jump directly to tabs, diffs, worktrees, or conflicts from the CLI.
+sidebar:
+  order: 5
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+SubFlow v4.0 introduces an obsidian **Multi-Repo Workspace Tab Bar** at the top of the window alongside **CLI Launch Handoff** flags so developers and AI coding agents can juggle multiple repositories or linked worktrees simultaneously without losing panel state.
+
+---
+
+## Multi-Repo Workspace Tab Bar
+
+Each tab owns an isolated **`WorkspaceSession`**—including its own repository snapshot, submodule tree selection, diff viewer state, history graph, branches/worktrees panel, live filesystem watcher, and per-tab async event routing (`(session_id, generation)`).
+
+- **Instant O(1) Tab Switching**: Switching tabs swaps the active session state in memory without re-scanning Git repositories or cancelling in-flight background queries in other tabs.
+- **Hermetic Background Routing**: Events arriving for background tabs are routed to their parked `WorkspaceSession`, and events for closed tabs are cleanly dropped.
+- **Persistent Open Tabs**: Open repository paths and the active tab index are persisted in [`config.json`](/configuration/config-file/) (`open_tabs`, `active_tab_index`) and restored automatically on next launch.
+
+### Tab Bar Controls & Shortcuts
+
+| Control / Shortcut | Action |
+| :--- | :--- |
+| **`+` button** or `Ctrl+T` | Open a new empty workspace tab (shows the Welcome screen to pick or clone another repo). |
+| **Tab click** or `Ctrl+Tab` | Switch to a specific tab or cycle forward to the next open workspace tab. |
+| **`×` button** or `Ctrl+W` | Close the active tab (stops its filesystem watcher cleanly). |
+| **Top-bar Worktree Switcher → `↗ New Tab`** | Open any linked Git worktree in its own dedicated workspace tab alongside the main checkout. |
+| **Worktrees Card → `Open in New Tab`** | Launch a linked worktree from the [Worktrees](/branches-worktrees/worktrees/) panel directly in a new tab. |
+
+<Aside type="tip" title="Zero-friction multi-worktree workflows">
+Pair **Multi-Repo Tabs** with **Fleet Worktrees**: keep `main` open in Tab 1 while inspecting or testing two parallel feature/agent worktrees in Tabs 2 and 3—each with its own independent Diff, History, and Foreach state.
+</Aside>
+
+---
+
+## CLI Launch Handoff
+
+SubFlow's binary parses structured CLI launch arguments (`src/cli.rs`) before opening the window, letting terminals, scripts, and AI coding agents jump straight to the exact repository and panel needed.
+
+<Tabs>
+  <TabItem label="Windows (PowerShell)">
+```powershell
+# Open a repository directly
+subflow.exe C:\dev\demo-app
+
+# Open directly to a specific workspace tab
+subflow.exe C:\dev\demo-app --tab history
+subflow.exe C:\dev\demo-app --tab topology
+
+# Jump directly into the Conflict Resolver
+subflow.exe C:\dev\demo-app --conflicts
+
+# Open the Worktrees panel directly
+subflow.exe C:\dev\demo-app --worktrees
+
+# Inspect a specific modified file in the Diff viewer
+subflow.exe C:\dev\demo-app --diff src/app.rs
+```
+  </TabItem>
+  <TabItem label="macOS / Linux">
+```bash
+# Open a repository directly
+subflow /path/to/demo-app
+
+# Open directly to a specific workspace tab
+subflow /path/to/demo-app --tab history
+subflow /path/to/demo-app --tab snapshots
+
+# Jump directly into the Conflict Resolver
+subflow /path/to/demo-app --conflicts
+
+# Open the Worktrees panel directly
+subflow /path/to/demo-app --worktrees
+
+# Inspect a specific modified file in the Diff viewer
+subflow /path/to/demo-app --diff src/app.rs
+```
+  </TabItem>
+</Tabs>
+
+### Supported Launch Arguments
+
+| Flag / Subcommand | Behavior |
+| :--- | :--- |
+| `<repo_path>` / `open <repo_path>` | Opens the specified repository or linked worktree on startup. |
+| `--tab <name>` | Opens directly to `foreach`, `changes`, `history`, `pointers`, `topology`, `snapshots`, `health`, `details`, `branches`, `worktrees`, or `search`. |
+| `--diff <file>` / `diff <repo> --file <file>` | Switches to **Changes → Working Tree** and automatically selects and loads the diff for `<file>`. |
+| `--conflicts` / `conflicts <repo>` | Opens directly to **Changes → Conflicts** for immediate 3-way and submodule pointer resolution. |
+| `--worktrees` / `worktree <repo>` | Opens directly to **Branches → Worktrees** to inspect or create linked worktrees. |
+
+<Aside type="note" title="Fast-path internal helpers">
+SubFlow also uses internal non-GUI helper flags (`--internal-rebase-seq` and `--internal-rebase-msg`) behind the scenes to drive non-TTY [Visual Interactive Rebase](/git-workflows/interactive-rebase-and-bisect/) cleanly without flashing a window.
+</Aside>

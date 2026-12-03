@@ -1,0 +1,63 @@
+---
+title: Fleet Code Search
+description: Search code in parallel across the root repository and every initialized submodule using bounded git grep workers, fixed-string or regex matching, and instant jump-to-editor or Blame.
+sidebar:
+  order: 1
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+The **Search** tab (`Ctrl+8`) executes parallel `git grep` across your root superproject and every initialized submodule—including deeply nested submodules—presenting grouped, line-and-column accurate matches you can open directly in your external editor or inspect with Blame.
+
+<DocShot
+  id="21-fleet-code-search"
+  alt="SubFlow Search tab showing query bar, Case/Regex/Selected Only checkboxes, hit summary pills, and grouped repository match cards with Editor and Blame buttons"
+  caption="Fleet Code Search (Ctrl+8) running parallel git grep across the root repository and initialized submodules with jump-to-editor and Blame shortcuts."
+/>
+
+---
+
+## Query Bar & Search Options
+
+Type any pattern into the search input and press `Enter` (or click **Search**). Click `×` inside the search box to clear the query, or click **Cancel** while a search is running to abort active worker loops cleanly.
+
+| Control | Default | Behavior |
+| :--- | :---: | :--- |
+| **Case** | Off *(case-insensitive `-i`)* | Check **Case** to match exact letter casing (omits `-i`). |
+| **Regex** | Off *(fixed string `-F`)* | Uses literal fixed-string matching (`-F`) by default; check **Regex** to enable extended regular expressions (`-E`). |
+| **Selected Only** | Off *(entire fleet)* | When checked, restricts search strictly to the submodules currently checked in the left [Submodule Tree](/workspace/submodule-tree/). |
+
+---
+
+## Execution Engine & Safety Guarantees
+
+Under the hood (`src/git/search.rs`), SubFlow invokes read-only Git processes with:
+
+```text
+git grep -n --column -I --null --no-color [-i] [-F|-E] --max-count=201 -e <query>
+```
+
+Key architectural guarantees:
+
+- **Bounded Parallelism (8 Workers)** — Searches run across up to **8 concurrent worker threads** (`MAX_SEARCH_WORKERS = 8`), preserving deterministic repository order in the aggregated results.
+- **200 Hits per Repository Cap** — Each repository collects up to **200 matches** (`max_matches_per_repo = 200`). If a repository exceeds the cap, SubFlow stops scanning that repository immediately and surfaces an amber **`N repo(s) truncated`** pill listing the truncated repo IDs.
+- **Binary Files Skipped (`-I`)** — Binary blobs are automatically ignored.
+- **Flag-Injection Safe (`-e`)** — Queries beginning with `-` (such as `--force-with-lease` or `-Wall`) are passed safely after `-e` so Git never misinterprets them as CLI flags.
+- **NUL-Delimited Parsing (`--null`)** — Uses Git's 3-NUL format (`<path>\0<line>\0<col>\0<text>`) so filenames or lines containing colons (`https://...`, Windows paths) parse with zero ambiguity.
+- **Clean Uninitialized Skipping** — Submodules without a `.git` entry on disk are skipped before spawning Git so `git grep` never walks upward into the parent repository.
+- **Accurate Exit-Code Handling** — Exit code `1` (zero matches in a repository) is treated cleanly as empty results rather than an error; only exit codes `>= 2` (for example, an unclosed regex `[foo`) appear in the red **`N error(s)`** summary.
+
+---
+
+## Navigating Results
+
+Matches are grouped into per-repository cards (`. (root)` plus each matching submodule ID) with a **`N match(es)`** count pill:
+
+- **Focus Repo →** — Focuses that repository in the sidebar and switches to the [Changes & Staging](/git-workflows/changes-and-staging/) tab.
+- **Click `file:line:col` or `Editor`** — Opens the exact file and 1-based line number in your configured [External Editor](/configuration/settings-and-themes/#external-editor--presets).
+- **Blame** — Focuses the repository and opens the [Blame & File History](/git-workflows/blame-and-file-history/) modal on that file.
+
+<Aside type="tip" title="Configure your External Editor once">
+If clicking a search hit shows an error toast about no external editor being configured, press `Ctrl+,` to open **Settings** and pick one of the one-click editor presets (**VS Code**, **Cursor**, **Sublime**, or **Notepad++**).
+</Aside>

@@ -1,0 +1,84 @@
+---
+title: Interface Tour
+description: Anatomy of the SubFlow desktop layout — top toolbar, resizable submodule sidebar, pinned foreach bar, 8 workspace tabs, status bar, and toasts.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+SubFlow is organized around a **focus-plus-fleet** mental model: you can run multi-repository commands across any checked subset of your submodule tree while simultaneously inspecting, staging, committing, or debugging one **focused** repository (either the root repo or any nested submodule).
+
+<DocShot
+  id="03-workspace-overview-foreach-split"
+  alt="Full SubFlow v4.0 workspace overview showing multi-repo tab bar, toolbar, sidebar, foreach command bar, 8 underline tabs, split output panel, and status bar"
+  caption="SubFlow v4.0 layout: Multi-Repo Workspace Tab Bar, Top Toolbar, Resizable Left Sidebar, Central Workspace (Foreach bar + 8 tabs), and Bottom Status Bar."
+/>
+
+## 0. Multi-Repo Workspace Tab Bar (v4.0)
+
+Pinned along the very top edge (`28px`), the **Workspace Tab Bar** lets you keep multiple repositories and linked worktrees open concurrently—each inside its own isolated `WorkspaceSession`. Press `Ctrl+T` to open a new tab, `Ctrl+Tab` to cycle tabs, or `Ctrl+W` to close the active tab. See [Multi-Repo Tabs & CLI Handoff](/workspace/multi-repo-tabs/).
+
+## 1. Top Toolbar
+
+The top toolbar stays visible at all times and adapts to the currently loaded repository:
+
+| Control | Position | Purpose |
+| :--- | :--- | :--- |
+| **Repository Dropdown** | Left | Shows the active repository name. Open folder (`Ctrl+O`), **Clone repository...**, **Initialize new repository...**, or jump directly to any of your 15 recent repositories. |
+| **Worktree Switcher** | Left (conditional) | Appears whenever the repo has multiple Git worktrees or you are inside a linked worktree (`wt · <branch>` or `Worktrees (N)`). Displays live dirty-file badges (`●N`) per worktree, quick switching, **`↗ New Tab`** opening, `+ Add Worktree...`, and a jump to the Worktrees view. |
+| **Focused Submodule Pill** | Left (conditional) | Appears as `/ <submodule-id>` whenever a submodule is focused. Click the pill to jump directly to its **Details** tab (`Ctrl+6`). |
+| **Drifted & Health Pills** | Right | Quiet count pills (`● N drifted`, `● N health`) that jump directly to **Sync** (`Ctrl+4`) or **Health** (`Ctrl+5`). Color-coded violet for drift, amber for health warnings, and red for health errors. |
+| **Fleet Menu** | Right | Opens **Branch Across Fleet...** and 6 parallel fleet quick operations (`Fetch All`, `Pull`, `Push`, `Stash Changes`, `Pop Stash`, `Re-attach Detached HEADs`). |
+| **Actions Menu** | Right | Repository-wide submodule commands: `Update (--init --recursive)`, `Update Remote (--remote)`, `Update Shallow (--depth 1)`, `Sync Submodule URLs`, `Absorb .git Dirs`, `+ Add Submodule...`, and `Manage Workflows...`. |
+| **Refresh (`Ctrl+R`)** | Right | Manually rescans the root repo, submodule tree, gitlinks, and active tab. Displays a spinner while a scan is in flight. |
+| **`Ctrl+K` Button** | Right | Opens the fuzzy [Command Palette](/workspace/command-palette/). |
+| **Settings Gear (`Ctrl+,`)** | Right | Opens [Settings & Themes](/configuration/settings-and-themes/) for theme selection, UI zoom (`80%–160%`), external editor, commit templates, and worktree copy patterns. |
+
+## 2. Resizable Left Sidebar
+
+Default width `295px` (resizable down to `220px`), dedicated to the [Submodule Tree & Groups](/workspace/submodule-tree/):
+- **Search & 5 Filter Pills**: Instant substring matching over path, name, and branch plus status pills (`All`, `Dirty`, `Drift`, `Detached`, `Uninit`).
+- **Root Repo Row**: Always pinned at the top of the tree with status dot, change badge (`M<n>`), active branch, and right-click context menu.
+- **Recursive Submodule Tree**: Indented with subtle vertical guide lines, collapse chevrons for nested parents, selection checkboxes (for Foreach & Fleet targets), color-coded status dots, concise status tags, and last-run glyphs (`✓`, `×`, `…`, `—`).
+- **Anchored Footer**: Displays saved `@group` pills (`+ group` button when checkboxes are selected), quick selection links (`All`, `None`, `Dirty`, `Drift`), and foreach scope toggles (`Include root`, `Nested`).
+
+## 3. Central Workspace
+
+### Spotlight-Style Foreach Command Bar
+Pinned permanently at the top of the central workspace so you can trigger commands from any tab without losing context:
+- **Shell Selector**: `git` (`Direct git`), `pwsh` (`PowerShell`), `sh` (`Git Bash`), or `cmd` (`CMD`).
+- **Monospace Command Input**: Supports `{name}`, `{sm_path}`, `{displaypath}`, `{sha1}`, `{toplevel}`, and `{tracked_branch}` expansion. Press `Enter` or `Ctrl+Enter` to run.
+- **Presets & Workflows Dropdown**: Launch built-in or custom multi-step workflows, apply saved presets, save the current command as a preset, or pick from the 8 most recent commands.
+- **Execution Mode Pill (`∥×4` / `seq`)**: Toggle parallel vs. sequential execution, adjust worker count (`1–16`), toggle **Stop on first error**, or trigger **Dry Run (preview only)**.
+- **Run (`N`) / ■ Stop**: Shows the resolved target count and switches to a red cancel button while running.
+
+### The 8 Workspace Tabs
+
+Underline tabs with live count badges switchable via click or `Ctrl+1` through `Ctrl+8`:
+
+| Tab | Shortcut | Count Badge | Focused vs. Fleet Scope |
+| :--- | :---: | :--- | :--- |
+| **Output** | `Ctrl+1` | — | Fleet (active Foreach or Pipeline run) |
+| **Changes** | `Ctrl+2` | Changed file count | Focused repo (`Working Tree`, `Stashes`, `Conflicts`) |
+| **History** | `Ctrl+3` | — | Focused repo (`Commits`, `Reflog`, `Compare`) |
+| **Sync** | `Ctrl+4` | Drifted submodule count | Fleet (`Drift & Ship`, `Topology`, `Snapshots`, `Release Matrix`, `Compare Pointers`) |
+| **Health** | `Ctrl+5` | Total health issues | Fleet (`Health Audit` — 10 checks across root, submodules, worktrees & LFS) |
+| **Details** | `Ctrl+6` | — | Focused repo (metadata, remotes, tags, Git Hooks Inspector, Sparse/LFS, quick fetch/pull/push) |
+| **Branches** | `Ctrl+7` | Worktree count (when `> 1`) | Focused repo (`Branches` & `Worktrees`) |
+| **Search** | `Ctrl+8` | Search hit count | Fleet (parallel `git grep` across root + initialized submodules) |
+
+## 4. Bottom Status Bar & Floating Toasts
+
+The bottom status bar provides at-a-glance environment diagnostics:
+- **Live Watcher Pill**: Clickable `● Live` / `○ Paused` / `○ Unavailable` indicator toggling the [Live File Watcher](/workspace/live-watcher/).
+- **Repository Path**: Click to copy the active root path to your clipboard.
+- **Counts & In-Flight Indicator**: Displays `<N> submodules · <M> selected`, plus a spinner and `<K> running op(s)` badge whenever background Git mutations are executing.
+- **Shortcut Legend**: Right-aligned reminder (`Ctrl+K Palette · Ctrl+1–8 Tabs`).
+
+Transient operation results (commit success, push notifications, copy confirmations, or Git errors) appear as **floating toast notifications** anchored inside the workspace without stealing keyboard focus.
+
+<Aside type="tip">
+  Need larger or more compact UI density on HiDPI or ultrawide displays? Use `Ctrl++` / `Ctrl+-` to zoom smoothly between `80%` and `160%`, and `Ctrl+0` to reset to `100%`.
+</Aside>

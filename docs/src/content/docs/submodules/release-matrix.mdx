@@ -1,0 +1,102 @@
+---
+title: Release Matrix & Compare Pointers
+description: Inspect every submodule's branch, HEAD SHA, nearest tag, ahead/behind counts, run bulk fleet tagging or ref pinning, and diff submodule pointers between superproject refs.
+sidebar:
+  order: 2
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Inside the **Pointer Sync** tab (`Ctrl+4`), the **Release Matrix** and **Compare Pointers** sub-views give release engineers a complete fleet snapshot before cutting a tag and an exact audit trail of every submodule pointer movement between two superproject commits, branches, or tags.
+
+---
+
+## Release Matrix
+
+Switch the top segmented control to **Release Matrix** (or run **Open Pointer Release Matrix** from the [Command Palette](/workspace/command-palette/)) to collect read-only release metadata across every submodule in parallel using up to **8 worker threads**.
+
+<DocShot
+  id="15-sync-release-matrix"
+  alt="SubFlow Pointer Sync Release Matrix showing bulk tag and pin controls and a table of submodules with depth, branch, HEAD SHA, nearest tag, ahead/behind, and dirty state"
+  caption="Release Matrix displaying parallel-collected branch, HEAD SHA, nearest tag, ahead/behind counters, and bulk fleet release actions."
+/>
+
+### Matrix Columns
+
+| Column | Source | Description |
+| :--- | :--- | :--- |
+| **Submodule** | Submodule ID | Relative path of the submodule (including nested submodules). |
+| **Depth** | Tree depth | Nesting level (`d0` for direct submodules of root, `d1` for nested grandchildren, etc.). |
+| **Branch** | `BranchState` | Checked-out branch name or detached `HEAD` label. |
+| **HEAD SHA** | Short SHA | Abbreviated commit SHA currently checked out in the submodule. |
+| **Nearest Tag** | `git describe --tags --abbrev=0` | Closest reachable tag displayed as a violet pill, or `—` when untagged or uninitialized. |
+| **Ahead/Behind** | `↑N ↓M` | Commits ahead of and behind the submodule's upstream tracking branch. |
+| **Dirty** | Working-tree status | Green **`clean`** pill or amber **`dirty`** pill. |
+
+Click **Refresh Matrix** in the top-right corner of the **BULK FLEET RELEASE OPS** card to re-query all submodules at any time.
+
+### Pre-Flight Release Readiness Gate (v4.0)
+
+Directly inside **Release Matrix**, the **Pre-Flight Release Gate** evaluates every submodule and the root repository for release readiness before cutting tags or shipping a cascade:
+
+- Checks for dirty working trees, detached `HEAD`, unpushed commits, uninitialized submodules, diamond version skew (links to [Topology](/submodules/topology-and-snapshots/)), and optional CLI CI status (`gh`/`glab` opt-in toggle).
+- Displays a clear readiness verdict (`Ready to Ship` vs. `N blocker(s)`) and a one-click **`Proceed to Ship Cascade →`** button that jumps straight to **Drift & Ship Cascade** when checks pass.
+
+### Bulk Fleet Tagging
+
+To cut a synchronized release tag across the root repository and your fleet:
+
+<Steps>
+1. Enter a tag name (for example `v1.2.0`) in the **Tag** field.
+2. Optionally enter an **Annotated message** to create an annotated Git tag (`git tag -a`); leave blank for a lightweight tag.
+3. Click **Bulk Tag Fleet** and confirm the operation in the confirmation modal.
+</Steps>
+
+### Bulk Pin to Ref / Tag
+
+To pin submodules across the fleet to a common branch, tag, or commit SHA:
+
+<Steps>
+1. Enter the target ref (`tag / branch / SHA`) in the **Pin Ref** field.
+2. Click **Bulk Pin to Ref/Tag** and confirm.
+3. Switch back to **[Drift & Ship Cascade](/submodules/pointer-sync-and-cascade/)** to inspect the resulting pointer diffs and commit the updated gitlinks in the parent repository.
+</Steps>
+
+<Aside type="caution" title="Confirm clean working trees before bulk pinning">
+Check the **Dirty** column in the Release Matrix before running **Bulk Pin to Ref/Tag**. Submodules with uncommitted modifications can block ref checkouts; stash or commit them first, or run the built-in **Safe Refresh with Stash** [Workflow Pipeline](/automation/workflow-pipelines/).
+</Aside>
+
+---
+
+## Compare Pointers
+
+Switch the segmented control to **Compare Pointers** to diff submodule gitlink pointers between any two superproject references—such as two release tags (`v1.0.0` → `v2.0.0-rc1`), a feature branch vs. `main`, or `HEAD~1` → `HEAD`.
+
+<DocShot
+  id="16-sync-compare-pointers"
+  alt="SubFlow Compare Pointers view showing Base Ref and Head Ref inputs and submodule pointer change cards with expanded commit lists"
+  caption="Compare Pointers runs git diff --submodule=log between Base Ref and Head Ref, highlighting SHA ranges, rewinds, missing commits, and nested commit logs."
+/>
+
+### How Pointer Comparison Works
+
+Under the hood, SubFlow validates both refs and runs:
+
+```text
+git diff --no-color --no-ext-diff --submodule=log <base>..<head>
+```
+
+Enter **Base Ref** (default: `HEAD~1`) and **Head Ref** (default: `HEAD`), then press `Enter` or click **Compare Pointers**.
+
+Each changed submodule renders as a card containing:
+
+- **Submodule path** and a violet **`old_sha → new_sha`** transition pill
+- **Semantic warning badges** parsed directly from Git's submodule log header:
+  - **`rewind`** (amber) — The pointer moved backward or onto a non-descendant history (`(rewind)`).
+  - **`commits not present`** (red) — Referenced commits are not fetched locally or the submodule is uninitialized (`(commits not present)` / `(not initialized)`).
+- An expanded **`N commit(s)`** list showing every commit introduced or removed between the two gitlink SHAs (`>` / `<` entries).
+
+### Exporting the Release Changelog
+
+Click **Export Changelog...** in the top-right corner of the **Pointer Sync** tab to save a structured Markdown document (`pointer-changelog.md`) containing both any active **Working-Tree Pointer Drift** and your current **Ref Comparison Pointer Changes** (including `[rewind]` and `[commits not present]` tags). See [Exports & Reports](/configuration/exports-and-reports/#pointer-sync-changelog) for an example output.

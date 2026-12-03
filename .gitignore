@@ -1,0 +1,24 @@
+/target
+/sample-sandbox
+/sample-docs-fixture
+/docs/node_modules
+/docs/dist
+/docs/.astro
+/tools/doc-shots/target
+/tools/doc-shots/Cargo.lock
+
+# Plans, research, and AI assistant directories
+/plans/
+/research/
+/researches/
+/.agents/
+/.agent/
+/.claude/
+/.cursor/
+/.gemini/
+/.windsurf/
+/.codex/
+/.antigravity/
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md

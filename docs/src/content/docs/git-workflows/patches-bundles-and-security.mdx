@@ -1,0 +1,74 @@
+---
+title: Security, Hooks, Patches, Bundles & Large Repos
+description: Verify GPG/SSH commit signatures lazily or in batch, sign commits (-S) or bypass hooks (--no-verify), inspect and toggle local Git hooks, exchange .patch/.bundle files with git am recovery, and manage Partial Clones, Sparse-Checkout cones, and Git LFS.
+sidebar:
+  order: 9
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+SubFlow v4.0 adds a complete enterprise & large-repository hygiene toolkit—all built natively on top of your system `git` binary with zero new dependencies and zero dotfiles injected into repositories.
+
+---
+
+## Commit Signatures & Per-Commit Flags
+
+### Lazy & Batch Signature Verification
+- **Lazy On-Select Verification**: Selecting any commit in **History (`Ctrl+3`)** asynchronously verifies its GPG, SSH, or X.509 signature (`git show -s --format=%G?...`) and caches the result by SHA.
+- **Status Pills**: Displays compact badges right in the commit header:
+  - Green **`✓ Verified`** (`G`)
+  - Amber **`Valid (Untrusted Key)`** (`U`), **`Expired Signature`** (`X`), **`Expired Key`** (`Y`), or **`Unverified (Missing Key)`** (`E`)
+  - Red **`Bad Signature`** (`B`) or **`Revoked Key`** (`R`)
+  - Muted **`Unsigned`** (`N`)
+- **Detailed Hover Tooltip**: Hover any signature badge to inspect signer identity, key ID, and—if SSH verification fails due to a missing signers file—an inline setup tip for `gpg.ssh.allowedSignersFile`.
+- **Opt-In Batch Verification**: Enable **Batch-verify commit signatures in History list** in [Settings (`Ctrl+,`)](/configuration/settings-and-themes/) to pre-verify the top 20 visible commits when History loads. *(Off by default to avoid Windows GPG per-commit latency.)*
+
+### Per-Commit `Sign (-S)` & `--no-verify`
+The [Commit Composer](/git-workflows/committing/) includes two explicit per-commit toggles:
+- **`Sign (-S)`**: Passes `-S` to `git commit` using your configured Git signing key.
+- **`--no-verify`**: Passes `--no-verify` to bypass `pre-commit` / `commit-msg` hooks for emergency or WIP commits, displaying a prominent amber **`Hooks bypassed`** warning pill while enabled.
+
+---
+
+## Git Hooks Inspector (`Details → Git Hooks Inspector`)
+
+Inside the **Details** tab (`Ctrl+6`), the collapsible **GIT HOOKS INSPECTOR** card surfaces every effective hook for the focused repository or submodule—respecting custom `core.hooksPath` settings as well as linked worktree gitdir paths (`git rev-parse --git-path hooks`).
+
+- **Effective Directory & Origin**: Displays the resolved hooks directory and, when overridden, a cyan `core.hooksPath (<origin>)` badge.
+- **Shebang & State Pills**: Lists each custom hook (separating `.sample` templates cleanly) with its detected `#!...` shebang badge and **`Enabled`** / **`Disabled`** status pill.
+- **Local Hook Toggle**: For standard local `.git/hooks/*` scripts, click **Disable** / **Enable** to toggle execution safely by renaming `<hook>` ↔ `<hook>.disabled`.
+- **Read-Only Protection for Repo-Tracked Hooks**: When `core.hooksPath` points inside the repository (such as `.husky` or `.githooks`), SubFlow marks the card **`Repo-Tracked (Read-Only)`** and disables mutation toggles so tracked team files are never altered unexpectedly.
+- **Safe Open in Editor**: Click **Open in Editor** on any hook to inspect it in your configured external editor (strictly validated to remain inside the inspected hooks directory).
+
+---
+
+## Patch (`.patch`), `git am` & Offline Bundles (`.bundle`)
+
+Exchange changes across air-gapped networks, email workflows, or disconnected machines without touching a remote server:
+
+| Workflow | Where to Trigger | Underlying Command & Behavior |
+| :--- | :--- | :--- |
+| **Export `.patch...`** | **History** commit context menu or **History → Compare** toolbar | Exports a single commit (`git format-patch --stdout -1 <sha>`) or a ref range (`base..head`) to a `.patch` file. |
+| **Apply `.patch (--3way)...`** | **Changes → Working Tree → `Patch / Bundle ▾`** or `Ctrl+K` | Applies a unified patch onto the working tree via `git apply --3way`. |
+| **Apply Mailbox (`git am --3way`)...** | **Changes → Working Tree → `Patch / Bundle ▾`** or `Ctrl+K` | Applies a `format-patch` series as full commits via `git am --3way`. |
+| **Export `.bundle...`** | **History** commit context menu or **History → Compare** toolbar | Guards against empty ranges and writes a self-contained offline Git bundle (`git bundle create`). |
+| **Inspect & Fetch `.bundle...`** | **Changes → Working Tree → `Patch / Bundle ▾`** or `Ctrl+K` | Lists bundle heads (`git bundle list-heads`), verifies prerequisites (`git bundle verify`), and fetches into `refs/heads/bundle-import`. |
+
+### `git am` Conflict Recovery Banner
+SubFlow's active-operation detector distinguishes `.git/rebase-apply/applying` (`ActiveGitOp::Am`) from `.git/rebase-apply/rebasing` (`ActiveGitOp::Rebase`). If `git am --3way` pauses on a conflict, the [Conflict Resolver](/git-workflows/conflict-resolver/) banner displays **`Apply Mailbox (am)`** with three explicit controls: **`Continue Apply Mailbox (am)`**, **`Skip Patch`** (`git am --skip`), and **`Abort Apply Mailbox (am)`**.
+
+---
+
+## Partial Clones, Sparse-Checkout (Cone Mode) & Git LFS
+
+Work comfortably on massive monorepos and asset-heavy repositories:
+
+- **Partial & Sparse Clone Options**: In the [Clone Repository](/getting-started/repositories/) modal, pick a **Partial Clone** filter (**Full**, **Blobless (`--filter=blob:none`)**, or **Treeless (`--filter=tree:0`)**), optionally check **Also filter submodules**, and enable **Sparse (`--sparse`)** to start in cone mode immediately.
+- **Sparse-Checkout Cone Picker (`Details → Sparse-Checkout, Partial Clone & LFS`)**:
+  - Displays a cyan **`Partial Clone (<filter>)`** badge if the repository uses a promisor remote and a violet **`Sparse (Cone)`** badge when sparse-checkout is active.
+  - Lists top-level directories from `git ls-tree -d -z HEAD` as checkboxes; pick the folders you need and click **Apply Cone** (`git sparse-checkout set --cone`), or click **Disable Sparse** to restore the full working tree.
+- **Optional Git LFS Integration**: Automatically detects `.gitattributes` `filter=lfs` usage and checks whether `git-lfs` is installed. Displays tracked file counts with one-click **LFS Pull** and **LFS Prune** actions—and surfaces a `MissingGitLfsBinary` warning in [Health Audits](/submodules/health-audits/) if a repository uses LFS rules without `git-lfs` on `PATH`.
+
+<Aside type="tip">
+Partial Clone (`--filter=blob:none`) combined with Cone-Mode Sparse Checkout dramatically cuts clone times and disk footprints for multi-gigabyte monorepos while keeping full commit history browsable in SubFlow.
+</Aside>

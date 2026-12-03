@@ -1,0 +1,107 @@
+---
+title: Pointer Sync & Bottom-Up Cascade
+description: Synchronize drifted submodule gitlink pointers and atomically commit and push nested submodule trees from deepest leaves up to the root repository.
+sidebar:
+  order: 1
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+The **Pointer Sync** tab (`Ctrl+4`) is SubFlow's command center for keeping parent gitlink commits aligned with submodule checkouts—whether you are updating a single direct submodule pointer or shipping coordinated changes across a deeply nested submodule hierarchy.
+
+Its top segmented bar switches between five focused sub-views:
+
+- **Drift & Ship Cascade** — Bottom-Up Atomic Ship Cascade + interactive Working-Tree Pointer Drift composer (covered on this page)
+- **[Topology](/submodules/topology-and-snapshots/#interactive-submodule-topology--diamond-skew-graph-sync--topology)** — Zoomable Bezier dependency DAG with diamond-skew detection and 1-click alignment
+- **[Snapshots](/submodules/topology-and-snapshots/#fleet-snapshots-sync--snapshots)** — Freeze, diff, export/import, and restore fleet-wide SHA checkpoints
+- **[Release Matrix](/submodules/release-matrix/#release-matrix)** — Fleet-wide branch, SHA, nearest tag, Pre-Flight Gate, and bulk tag/pin operations
+- **[Compare Pointers](/submodules/release-matrix/#compare-pointers)** — Audit gitlink pointer deltas and commit logs between any two superproject refs
+
+At the right end of the sub-view bar, **Export Changelog...** saves a Markdown changelog of both current working-tree drift and active ref-comparison diffs (`pointer-changelog.md`). See [Exports & Reports](/configuration/exports-and-reports/#pointer-sync-changelog) for format details.
+
+<DocShot
+  id="14-sync-bottom-up-cascade"
+  alt="SubFlow Pointer Sync tab showing Bottom-Up Atomic Ship Cascade plan, dry-run outcomes, and drifted submodule cards"
+  caption="Pointer Sync (Ctrl+4) in Drift & Ship Cascade view, showing depth-ordered execution pills, preflight status, and drifted gitlink cards."
+/>
+
+---
+
+## Bottom-Up Atomic Ship Cascade
+
+Shipping changes across nested Git submodules manually is error-prone: committing or pushing a parent repository before its child submodules are pushed produces broken gitlink references that fail CI and team clones.
+
+SubFlow's **Bottom-Up Atomic Ship Cascade** computes a strict topological execution plan ordered **descending by depth**—from the deepest leaf submodules (`d2`, `d3`, …), through intermediate parent submodules (`d1`), and finally to the root superproject (`d0`)—tie-broken lexicographically by submodule ID.
+
+### Scope & Ancestor Inclusion
+
+When you select specific submodules in the [Submodule Tree](/workspace/submodule-tree/) and refresh the cascade plan, SubFlow automatically includes every ancestor parent submodule all the way up to root (`.`) so pointer updates propagate cleanly through every intermediate link. With no filter restriction, the full initialized tree plus root is planned.
+
+Each node in the plan renders as a color-coded pill (`libs/core/vendor/math-kit (d2) → libs/core (d1) → root (d0)`):
+
+| Pill Color | Meaning |
+| :--- | :--- |
+| **Red** | Blocked by detached `HEAD` or uninitialized state |
+| **Amber** | Dirty working tree or drifted child gitlink pointer |
+| **Neutral** | Clean and ready (will be a no-op unless already ahead of remote) |
+
+### Preflight Safety Gates
+
+Before a non-dry-run cascade executes, SubFlow validates every repository in the plan and refuses to start if any blocker is present:
+
+1. **Uninitialized submodule** — Missing `.git` directory; must be initialized first.
+2. **Detached `HEAD`** — Committing or pushing on a detached `HEAD` would orphan commits. When detached blockers are detected, an inline **Reattach Detached Fleet** button appears right inside the blocker banner to attach detached submodules to their tracked branch in one click.
+3. **Active Git operation** — An unfinished `Merge`, `Rebase`, `Cherry-Pick`, `Revert`, `Bisect`, or unmerged gitlink conflict must be resolved or aborted first.
+4. **Missing remote (when Push each is enabled)** — Every initialized target in the plan must have at least one configured Git remote when **Push each** is checked.
+
+<Aside type="tip" title="Preview safely with Dry Run">
+Enable **Dry Run** and click **Run Cascade (Dry Run)** to simulate the exact sequence of actions (`auto-commit dirty changes -> check & commit drifted pointers -> push (--recurse-submodules=check)`) and inspect any `[BLOCKED: ...]` annotations without modifying a single commit or remote.
+</Aside>
+
+### Cascade Options
+
+| Option | Default | Behavior |
+| :--- | :---: | :--- |
+| **Auto-commit dirty** | Off | Stages all working-tree changes (`git add -A`) and commits them using the **Dirty commit message** (default: `chore: cascade changes`). When **Commit parent pointers** is also enabled, child submodule gitlink paths are excluded from the dirty check so pointer bumps receive their own dedicated commit. |
+| **Commit parent pointers** | On | Re-runs live `git submodule status` at each parent level to detect `+` pointer drift across included direct children, then stages and commits all drifted child pointers together in a single parent commit (e.g., `Update submodule libs/core` or `Update 2 submodules (...)`). |
+| **Push each** | On | Pushes any repository that received a new commit or is already ahead of its upstream (`ahead > 0`). For parents with child submodules, SubFlow pushes with `--recurse-submodules=check` so Git itself double-verifies that every referenced child commit exists on its remote. |
+| **Dry Run** | Off | Emits a planned action summary for every depth level without executing commits or pushes. |
+
+### Fail-Fast Execution & Cancellation
+
+<Steps>
+1. Click **Refresh Plan** to compute the depth-ordered chain and run preflight checks.
+2. Review the depth pills and configure **Auto-commit dirty**, **Commit parent pointers**, **Push each**, and **Dry Run**.
+3. Click **Ship Cascade** (or **Run Cascade (Dry Run)**). Each step streams an `OK` or `FAIL` badge with a summary as it completes.
+4. Click **Cancel Cascade** at any time to stop cleanly before the next repository or before pushing the current one.
+</Steps>
+
+If any step fails—for example, a rejected push or pre-commit hook failure—the cascade **halts immediately** before ascending to any shallower parent repository, guaranteeing that broken or unpushed child gitlink SHAs are never committed into parent repositories.
+
+---
+
+## Working-Tree Pointer Drift
+
+Below the cascade panel, **DRIFTED SUBMODULES** lists every direct submodule whose checked-out `HEAD` differs from the commit recorded in the root superproject's gitlink index.
+
+### Reviewing Drifted Cards
+
+Each drifted submodule card displays:
+
+- A selection checkbox (paired with **Select all** and **None** toolbar actions—explicitly clicking **None** is preserved across background refreshes; only newly drifted submodules auto-select)
+- The submodule path and a clickable SHA range pill (`recorded → head`, clicking copies `recorded..head` to the clipboard)
+- Semantic pills when the pointer is already **`staged`** in the parent index or the submodule has uncommitted **`N dirty`** changes
+- The submodule's current `HEAD` commit subject
+- An expandable **`N new commit(s)`** collapsible log showing the commits between the recorded SHA and the new `HEAD`
+
+### Committing Updated Pointers
+
+When one or more direct submodules are drifted, a bottom **Pointer Commit Composer** docks to the pane:
+
+- **Auto-fill** regenerates a descriptive commit message summarizing the currently checked submodules.
+- **Commit (N)** (or `Ctrl+Enter` while the composer is focused) stages only the checked submodule gitlink paths in the parent repository and commits them cleanly.
+
+### Nested Drift
+
+If a grandchild submodule (`depth >= 2`, such as `libs/core/vendor/math-kit`) has drifted relative to its immediate parent submodule (`libs/core`), SubFlow surfaces it in the **NESTED DRIFT** section with an amber header and an **Inspect `<parent>` →** button that focuses the parent submodule in the [Changes & Staging](/git-workflows/changes-and-staging/) tab—or you can ship both levels automatically using the **Bottom-Up Atomic Ship Cascade** above.

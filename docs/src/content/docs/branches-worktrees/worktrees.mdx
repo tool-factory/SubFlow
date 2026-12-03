@@ -1,0 +1,98 @@
+---
+title: Git Worktrees & Live Badges
+description: Create, switch, lock, move, remove, prune, and repair linked Git worktrees with live dirty, ahead/behind, and drifted-submodule status badges and automatic submodule handling.
+sidebar:
+  order: 2
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Switch the **Branches** tab (`Ctrl+7`) segmented bar to **Worktrees (`N`)**—or use the quick worktree switcher in the top toolbar—to manage multiple concurrent checkouts of the same repository without constantly stashing or rebuilding.
+
+<DocShot
+  id="19b-worktrees-list"
+  alt="SubFlow Worktrees view showing Main, Linked, Locked, and Prunable worktree cards with live status badges and action strips"
+  caption="Worktrees view (Ctrl+7 → Worktrees) displaying Main, Linked, Locked, and Prunable worktrees alongside live dirty, ahead/behind, and submodule drift badges."
+/>
+
+---
+
+## Worktree Cards & Live Status Badges
+
+SubFlow parses `git worktree list --porcelain` and enriches every existing, non-bare, non-prunable worktree with read-only live status telemetry:
+
+| Pill / Badge | Color | Source & Meaning |
+| :--- | :---: | :--- |
+| **`Current`** | Accent | The worktree currently open in SubFlow. |
+| **`Main` / `Linked`** | Neutral / Cyan | Primary repository checkout vs. linked worktree. |
+| **`<branch>` / `Detached HEAD` / `Bare`** | Green / Amber / Neutral | Checked-out ref state of the worktree. |
+| **`Locked`** | Violet | Protected against pruning and accidental removal; displays optional `Lock reason: ...` line and tooltip. |
+| **`Prunable`** | Amber | Directory is missing on disk; stale metadata can be cleaned with **Prune**. |
+| **`● N`** | Amber | Live count of dirty working-tree entries (staged, unstaged, untracked, accurately handling `-z` renames/copies via `git status --porcelain=v1 -z`). |
+| **`↑A ↓B`** | Neutral | Commits ahead of and behind upstream (`git rev-list --left-right --count HEAD...@{u}`). |
+| **`↕ N sub`** | Violet | Count of direct submodules with `+` pointer drift inside that worktree (`git submodule status`). |
+| **`N MB` / `N GB`** | Neutral | Background-measured working-tree disk usage (with symlink-loop, depth, and entry caps so scanning never stalls the UI). |
+| **`Merged` / `Upstream Gone`** | Green / Amber | Detected when the worktree's branch is already merged into the base branch or its upstream tracking branch was deleted—making it eligible for **Sweep Merged**. |
+| **`⚠ Unpushed sub`** | Red | Flags linked worktrees whose submodules contain unpushed commits (on either a named branch or detached `HEAD`). |
+
+Each card also displays a 3px semantic left-accent stripe, the short `HEAD` SHA (hover for full 40-char SHA), and a copyable filesystem path.
+
+---
+
+## Adding a Worktree
+
+Click **+ Add Worktree** (or click **+ Worktree** on any branch row, or trigger it from the [Command Palette](/workspace/command-palette/)) to open the **Add Git Worktree** modal.
+
+It supports three checkout modes:
+
+1. **New Branch** — Creates a new local branch (`git worktree add -b <branch>`), optionally starting from a custom **Start Point** (default: `HEAD`) with optional **Set upstream tracking (`--track`)**.
+2. **Existing Branch** — Picks from local branches not already checked out in another worktree.
+3. **Detached HEAD** — Checks out a commit, tag, or `HEAD` with `--detach`.
+
+### Smart Folder Naming & Submodule Initialization
+
+- **Auto-derived Folder Name**: SubFlow automatically sanitizes `<repo>-<branch>` (for example, `demo-app` + `feature/auth` → `demo-app-feature-auth`) until you manually edit the folder name, and validates against path traversal (`../`).
+- **Initialize submodules (`--init --recursive`)**: Enabled by default. When `.gitmodules` is present, SubFlow automatically initializes recursive submodules inside the new worktree, with an optional **Allow local `file://` submodules** toggle (`-c protocol.file.allow=always`).
+- **Submodule Branch Policy (v4.0)**: Choose how initialized submodules inside the new worktree should be branched after creation: **Leave Pinned (Detached)**, **Create Matching Branch** (creates or switches every initialized submodule to the same branch name as the root worktree), or **Attach Tracked Branch** (checks out each submodule's `.gitmodules` tracked branch). Uninitialized submodules are skipped cleanly.
+- **Open in New Tab & Post-Create Setup Hook**: Optionally open the new worktree directly in a dedicated [Multi-Repo Workspace Tab](/workspace/multi-repo-tabs/) and run the repository's configured **Worktree Post-Create Setup Hook** (for example `npm ci` or `cargo fetch`, configured in [Settings](/configuration/settings-and-themes/)).
+
+For moving uncommitted changes, spinning out stashes, and seeding `.env` / IDE config files into new worktrees, see [Spin-Out & Ignored-File Seeding](/branches-worktrees/spin-out-and-seeding/).
+
+---
+
+## Fleet Worktrees, Recycle & Sweep Merged (v4.0)
+
+Designed for parallel feature development and AI coding-agent workflows, SubFlow v4.0 adds batch fleet worktree management and safe cache-preserving cleanup:
+
+<DocShot
+  id="29-fleet-worktree-modal"
+  alt="SubFlow Fleet Worktrees modal configured to create coordinated linked worktrees across selected submodules and root"
+  caption="Fleet Worktrees modal (Branches → Worktrees → Fleet Worktrees...) creates coordinated linked worktrees across multiple submodules at once."
+/>
+
+- **Fleet Worktrees...**: Batch-create coordinated linked worktrees (`execute_fleet_worktree_add`) across selected submodules using a shared parent directory, folder prefix, branch name, and base ref.
+- **Recycle...**: Reuse an existing linked worktree directory for a brand-new task branch (`recycle_worktree`) while **preserving ignored build caches** (such as `target/`, `node_modules/`, or `.venv/`). Automatically refuses to recycle the main, active, locked, dirty, or unpushed worktree.
+- **Sweep Merged**: One-click cleanup in the Worktrees toolbar that audits and removes linked worktrees whose branches are marked `Merged` or `Upstream Gone` (skipping locked, active, dirty, or unpushed worktrees safely).
+- **Unpushed Submodule Removal Guard**: Opening **Remove...** runs a background safety audit (`audit_worktree_submodule_safety`) across `.git/worktrees/<wt>/modules/` detecting unpushed commits on **both named branches and detached `HEAD`**, surfacing a red data-loss warning banner before removal.
+
+---
+
+## Managing Linked Worktrees
+
+The card action strip and top toolbar provide the complete Git worktree lifecycle—including transparent workarounds for Git's built-in submodule restrictions:
+
+| Action | Behavior & Submodule Safeguards |
+| :--- | :--- |
+| **Open in SubFlow / New Tab** | Switches the current workspace into the selected worktree, or clicks **Open in New Tab** to keep both open side-by-side in the [Workspace Tab Bar](/workspace/multi-repo-tabs/). |
+| **Recycle...** | Switches a clean linked worktree to a fresh branch without deleting ignored build caches (`target/`, `node_modules/`). |
+| **Explorer / Terminal** | Opens the worktree folder in your OS file explorer or terminal. |
+| **Lock / Unlock** | Opens [Lock Worktree](/reference/modals-directory/#lock-worktree) to set an optional reason (e.g., `"Release validation in progress"`), or unlocks immediately. |
+| **Move...** | Opens [Move Worktree](/reference/modals-directory/#move-worktree) to relocate a linked, unlocked worktree. **Submodule-aware:** when Git rejects `git worktree move` because `.gitmodules` is present, SubFlow safely renames the directory, runs `git worktree repair`, rolls back the rename if repair fails, and runs `git submodule absorbgitdirs` so gitdir links remain intact. |
+| **Remove...** | Opens [Remove Worktree](/reference/modals-directory/#remove-worktree). Refuses to remove the main worktree or the currently active worktree. Keeps the branch intact. Requires **Force (`--force`)** for dirty worktrees and double-force (**`-f -f`**) for locked worktrees. **Submodule-aware:** when Git refuses removal because submodules exist inside the worktree, SubFlow runs `git submodule deinit --all` (with `--force` if forced) and retries removal cleanly. |
+| **Prune** *(toolbar)* | Runs `git worktree prune` to remove stale administrative metadata for deleted worktree folders (also surfaced as `PrunableWorktree` in [Health Audits](/submodules/health-audits/)). |
+| **Repair** *(toolbar)* | Runs `git worktree repair` to reconnect administrative gitdir links after manually moving directories outside SubFlow. |
+
+<Aside type="tip" title="Live filesystem watching in linked worktrees">
+SubFlow's [Live Watcher](/workspace/live-watcher/) resolves linked worktree `.git` gitdir files automatically, so edits and Git operations inside a linked worktree trigger instant status refreshes just like the main repository.
+</Aside>

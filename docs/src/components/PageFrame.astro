@@ -1,0 +1,13 @@
+---
+import DefaultPageFrame from '@astrojs/starlight/components/PageFrame.astro';
+import VersionBanner from '@components/VersionBanner.astro';
+import Lightbox from '@components/Lightbox.astro';
+---
+
+<DefaultPageFrame>
+  <slot name="header" slot="header" />
+  <slot name="sidebar" slot="sidebar" />
+  <VersionBanner />
+  <slot />
+</DefaultPageFrame>
+<Lightbox />

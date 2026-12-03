@@ -1,0 +1,53 @@
+---
+export interface MatrixRow {
+  area: string;
+  capability: string;
+}
+
+export interface Props {
+  rows?: MatrixRow[];
+}
+
+const defaultRows: MatrixRow[] = [
+  { area: 'Workspace', capability: 'Recursive Submodule Tree, 5 Filter Pills, Saved @groups & Multi-Repo Workspace Tab Bar' },
+  { area: 'Workspace', capability: 'Command Palette (Ctrl+K), Configurable Shortcut Recorder, Dual CLI Launch Handoff & Live Watcher' },
+  { area: 'Automation', capability: 'Visual Foreach Runner (4 Shells, 6 Template Vars, Presets, History & Multi-Step Pipelines)' },
+  { area: 'Diff & Staging', capability: 'Virtualized Unified/Split Diff, Zero-Dep Syntax Highlighting (11 Langs), Word Diff, -w/-U & Ctrl+F Search' },
+  { area: 'Diff & Staging', capability: 'Hunk & Line Staging/Discard, Amend, Templates, Conventional Commit Composer & Interactive Stashes' },
+  { area: 'History & Rebase', capability: 'Multi-Branch Commit Graph, Rich Filters, Reflog Time-Machine, Blame, File History & PR Summary Export' },
+  { area: 'History & Rebase', capability: 'Visual Interactive Rebase (--update-refs Stacked Push) & Visual git bisect + Submodule Drill-Down' },
+  { area: 'Submodules & Sync', capability: 'Bottom-Up Atomic Ship Cascade, Release Matrix, Compare Pointers & Pre-Flight Release Gate' },
+  { area: 'Submodules & Sync', capability: 'Interactive Submodule Topology & Diamond-Skew Bezier DAG (1-Click Align) & Fleet Snapshots' },
+  { area: 'Conflicts & Health', capability: '3-Way Text, Delete/Modify, Binary & Submodule Gitlink Conflict Resolver + 10-Check Health Audit' },
+  { area: 'Worktrees & Fleet', capability: 'Full Git Worktrees Engine, Spin-Out, Ignored-File Seeding, Recycle, Setup Hooks, Sweep & Fleet Worktrees' },
+  { area: 'Security & Large Repos', capability: 'GPG/SSH Signature Badges, -S/--no-verify, Git Hooks Inspector, Sparse/Partial Clone, LFS & Patch/am/Bundle' },
+  { area: 'Search & Themes', capability: 'Parallel Fleet git grep (Ctrl+8), Obsidian Dark / Crisp Light / High Contrast WCAG AA Themes & Zoom' },
+];
+
+const rows = Astro.props.rows ?? defaultRows;
+---
+
+<div class="sf-matrix-wrap">
+  <table class="sf-matrix">
+    <thead>
+      <tr>
+        <th>Area</th>
+        <th>Included in v0.1.0</th>
+        <th class="sf-center">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((r) => (
+          <tr>
+            <td><strong>{r.area}</strong></td>
+            <td>{r.capability}</td>
+            <td class="sf-center">
+              <span class="sf-check" aria-label="Included">✓</span>
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

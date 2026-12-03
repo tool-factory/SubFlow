@@ -1,0 +1,112 @@
+---
+title: Details, Config, Remotes & Tags
+description: Inspect root or submodule metadata, edit .gitmodules URLs and tracked branches, relocate or remove submodules, and manage sync operations, remotes, and tags.
+sidebar:
+  order: 4
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+The **Details** tab (`Ctrl+6`) displays complete metadata and lifecycle controls for whichever target is currently focused in the left [Submodule Tree](/workspace/submodule-tree/)—either the **Root Repository** or any direct or nested **Submodule**.
+
+<DocShot
+  id="18-details-submodule-info"
+  alt="SubFlow Details tab displaying submodule metadata grid, lifecycle action bar, Sync and Branches card, Remotes card, and Tags card"
+  caption="Details tab (Ctrl+6) focused on a submodule, showing copyable metadata fields, lifecycle actions, Sync & Branches, Remotes, and Tags."
+/>
+
+---
+
+## Metadata Overview Card
+
+### When Focused on Root Repository
+Displays the repository name with a **`Root Repository`** pill plus a two-column metadata grid:
+
+- **Path** — Copyable full filesystem path
+- **Branch** — Active branch or detached `HEAD`
+- **HEAD** — Short SHA + commit subject (click the copy icon to copy the full 40-character SHA)
+- **Summary** — Total submodules, dirty count, and drifted count
+- Quick launch buttons: **Open in Explorer** and **Open in Terminal**
+
+### When Focused on a Submodule
+Displays the submodule ID with a semantic status pill (`Clean`, `Pointer Drift`, `Uninitialized`, or `Merge Conflict`) and a detailed metadata grid:
+
+- **Name** — `.gitmodules` section name
+- **Path** — Copyable absolute path on disk
+- **Remote URL** — Copyable URL from `.gitmodules`
+- **Tracked Branch** — Configured branch or `— (pinned commit)`
+- **Parent Gitlink** — Short recorded SHA (click to copy full SHA)
+- **Checked-out HEAD** — Short `HEAD` SHA + subject (click to copy full SHA), or `(uninitialized)`
+- **Branch** — Active branch label alongside an inline **Switch...** dropdown for immediate local branch checkout
+
+---
+
+## Submodule Lifecycle Actions
+
+When a submodule is focused, the action bar below its metadata grid exposes every Git submodule lifecycle operation:
+
+| Action | Underlying Operation / Modal | Notes |
+| :--- | :--- | :--- |
+| **Update (--init)** | `git submodule update --init` | Checks out the parent's recorded gitlink commit and initializes if needed. |
+| **Update (--remote)** | `git submodule update --init --remote` | Fetches and updates to the latest commit on the tracked branch. |
+| **Sync URL** | `git submodule sync` | Propagates `.gitmodules` URL changes into `.git/config` and the submodule's `origin` remote. |
+| **Edit Config...** | Opens [Edit Submodule Config](/reference/modals-directory/#edit-submodule-config) modal | Edit Remote URL and Tracked Branch (leave blank to revert to pinned commit `--default`), then click **Apply & Sync**. |
+| **Move...** | Opens [Move / Relocate Submodule](/reference/modals-directory/#move--relocate-submodule) modal | Moves the submodule to a new relative path (e.g., `packages/my-lib`) via `git mv`. |
+| **Deinit...** | Opens [Deinitialize Submodule](/reference/modals-directory/#deinitialize-submodule) modal | Clears the working directory while keeping `.gitmodules` intact; includes optional **Force (`-f`)** to discard uncommitted changes. Hidden when already uninitialized. |
+| **Explorer / Terminal** | OS file manager / shell | Opens the submodule's directory directly. |
+
+### Danger Zone: Remove Submodule
+
+For direct submodules of root (`parent_id == None`), a **Danger zone** footer provides the **Remove Submodule** button. It opens the [Remove Submodule](/reference/modals-directory/#remove-submodule) confirmation modal, which deinitializes the submodule, removes it from `.gitmodules` and the working tree, and offers an optional **Purge cached `.git/modules` directory** checkbox for complete cleanup.
+
+<Aside type="note" title="Nested submodule removal">
+The **Remove Submodule** danger-zone button is shown on direct children of the root repository. For nested submodules (`depth >= 2`), open or manage them from within their immediate parent submodule repository.
+</Aside>
+
+---
+
+## Sync & Branches Card
+
+Available for the root repository and every initialized submodule:
+
+- **Fetch** — Fetches all remotes for the focused repository.
+- **Pull** — Dropdown menu supporting three explicit strategies: **Fast-Forward Only**, **Rebase**, and **Merge**.
+- **Push** — Pushes the active branch to its upstream remote.
+- **Force Push** — Runs `git push --force-with-lease` behind a mandatory confirmation dialog.
+- **Switch branch...** — Quick local branch switcher dropdown.
+- **+ New Branch** — Opens the [Create Branch](/reference/modals-directory/#create-branch--manage-branch) modal.
+- **Manage Branch** — Dropdown selecting any local branch to rename, merge into `HEAD`, or delete.
+- **Branches & Worktrees →** — Shortcut link to open the full [Branches & Worktrees](/branches-worktrees/branches/) workspace (`Ctrl+7`).
+
+---
+
+## Remotes Card
+
+Lists all configured Git remotes (`name` + truncated fetch URL with full-URL hover tooltip) for the focused repository:
+
+- **+ Add Remote** — Opens the [Add / Edit Remote](/reference/modals-directory/#add--edit-remote) modal.
+- **Copy** icon — Copies the remote fetch URL to the clipboard with toast confirmation.
+- **Edit** — Updates the remote's URL while keeping its name fixed.
+- **Remove** — Deletes the remote after confirmation.
+
+---
+
+## Tags Card
+
+Lists up to the 20 most recent tags (with a `… and N more tag(s)` summary if more exist), showing each tag's violet pill, short commit SHA, and commit subject:
+
+- **+ New Tag** — Opens the [Create Git Tag](/reference/modals-directory/#create-git-tag) modal to create either a lightweight tag or an annotated tag targeting `HEAD` or a custom ref.
+- **Push** — Pushes the tag to `origin` (or the first configured remote).
+- **Delete** — Deletes the local tag after confirmation.
+
+---
+
+## Git Hooks Inspector & Sparse / Partial Clone / LFS Cards (v4.0)
+
+Below the **Tags** card, SubFlow v4.0 adds two collapsible enterprise-hygiene cards for the root repository and every initialized submodule:
+
+- **Git Hooks Inspector**: Resolves `core.hooksPath` (with config origin badge) or linked-worktree `--git-path hooks`, displays hook shebangs and enabled/disabled pills, lets you safely toggle local `.git/hooks/*` scripts (keeping repo-tracked `.husky` / `.githooks` strictly read-only), and opens any hook in your external editor.
+- **Sparse-Checkout, Partial Clone & LFS**: Shows partial-clone promisor filters (`blob:none` / `tree:0`), provides a cone-mode directory checkbox picker (**Apply Cone** / **Disable Sparse**), and surfaces optional Git LFS status with **LFS Pull** and **LFS Prune** actions.
+
+For full details, see [Security, Hooks, Patches, Bundles & Large Repos](/git-workflows/patches-bundles-and-security/).

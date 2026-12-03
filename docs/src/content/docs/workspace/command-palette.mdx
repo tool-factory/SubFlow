@@ -1,0 +1,52 @@
+---
+title: Command Palette
+description: Fuzzy-search every action, submodule, preset, multi-step workflow, fleet operation, worktree, export, and recent repository with Ctrl+K.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+Press `Ctrl+K` from anywhere in SubFlow — including the Welcome Hero screen — to open the keyboard-driven **Command Palette**. Pressing `Ctrl+K` again or `Esc` closes it immediately.
+
+<DocShot
+  id="05-command-palette-open"
+  alt="SubFlow Command Palette open with fuzzy-matched commands, category pills, keyboard shortcut badges, and result count"
+  caption="Command Palette (`Ctrl+K`) displaying fuzzy-ranked entries with color-coded category pills, subtitles, and shortcut badges."
+/>
+
+## Fuzzy Search & Keyboard Navigation
+
+The palette scores every candidate against its **category**, **title**, and **subtitle** combined:
+- **Substring matches** rank highest, with matches closer to the start of the string boosted above mid-string matches.
+- **Subsequence matches** (for example typing `oha` to match **Open Health Audit**) still match cleanly when you abbreviate multi-word commands.
+- Up to `30` highest-scoring results are displayed in the scrollable list, with the footer reporting the exact total match count (for example `30 of 42 results`).
+
+| Key | Action |
+| :--- | :--- |
+| `Ctrl+K` | Toggle the Command Palette open or closed. |
+| `↑` / `↓` | Move selection up or down (wraps around top/bottom and auto-scrolls the list). |
+| `Enter` | Execute the highlighted command and close the palette. |
+| `Esc` | Close the palette without running a command. |
+
+## Indexed Categories
+
+Category pills are color-coded so you can distinguish workflows, submodules, and global actions at a glance:
+
+| Category Pill | Examples Included |
+| :--- | :--- |
+| **Action** | New Workspace Tab (`Ctrl+T`), Next Workspace Tab (`Ctrl+Tab`), Clone Repository, Initialize New Repository, Open Repository Folder (`Ctrl+O`), Open Settings (`Ctrl+,`), Theme switchers (`Obsidian Dark`, `Crisp Light`, `High Contrast`), Toggle Diff Syntax Highlighting, Reset UI Zoom (`Ctrl+0`), Refresh (`Ctrl+R`), Open Conventional Commit Composer, Interactive Rebase (`--root`), Start / Reset Git Bisect, Apply `.patch` / `git am` / Fetch `.bundle`, Update All / Update Shallow, Sync Submodule URLs, Absorb `.git` Dirs, Add Submodule, Manage Multi-Step Workflows, Toggle Live File Watcher. |
+| **Workflow** | Every built-in and custom multi-step pipeline (executes directly against current targets). |
+| **Preset** | Every built-in and custom Foreach command preset (loads the preset into the Foreach bar). |
+| **Fleet** | `Branch Across Fleet...`, `Fleet Worktrees...`, plus all 6 quick fleet ops (`Fetch All`, `Pull`, `Push`, `Stash Changes`, `Pop Stash`, `Re-attach Detached HEADs`). |
+| **Submodule** | Instant focus jump to every discovered submodule (`id`, branch, and init state). |
+| **Repo** | Focus the root repository, plus focused single-repo actions: `Fetch All (--prune)`, `Pull (--ff-only)`, `Push`, `New Branch...`, `Create Tag...`, and `Add Remote...`. |
+| **View** | Jump directly to `Changes` (`Stashes`, `Conflicts`), `History` (`Commits`, `Reflog`), `Sync` (`Parent Pointer Sync`, `Topology & Diamond Skew Graph`, `Fleet Snapshots`, `Release Matrix`, `Compare Pointers`), `Health` (`Ctrl+5`), `Branches & Worktrees` (`Ctrl+7`), and `Fleet Code Search` (`Ctrl+8`). |
+| **Worktree** | `Add Git Worktree...`, `Prune Stale Worktrees`, one-click `Switch to worktree: <folder>`, and `Open worktree in new tab: <folder>` entries for every active linked worktree. |
+| **Export** | Export Health Audit Report (Markdown / JSON), Export Foreach / Pipeline Run (Markdown / JSON), and Export Pointer Changelog (Markdown). |
+| **Recent** | Every saved recent repository path for fast workspace switching. |
+
+<Aside type="tip">
+  Even before opening a repository, `Ctrl+K` remains available on the Welcome Hero screen with global actions (`Open`, `Clone`, `Init`, `Settings`, Themes, Zoom) and your entire **Recent** repository list.
+</Aside>

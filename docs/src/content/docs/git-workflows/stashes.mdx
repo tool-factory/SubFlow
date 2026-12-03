@@ -1,0 +1,41 @@
+---
+title: Stashes
+description: Save stashes with optional untracked files, preview virtualized stash diffs, apply, pop, drop safely, or spin a stash directly into a new Git worktree.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+Switch the segmented control at the top of the **Changes** tab (`Ctrl+2`) to **Stashes** — or run **Focused: Open Stashes** from the Command Palette (`Ctrl+K`) — to manage stashes for the focused repository or submodule. The segment label automatically shows the active stash count (`Stashes (N)`).
+
+<DocShot
+  id="08-changes-stashes"
+  alt="SubFlow Stashes sub-view showing the Save Stash composer bar, stash entries with Apply/Pop/Worktree/Drop buttons, and right-hand diff preview"
+  caption="Stashes sub-view — save work-in-progress changes above, manage entries on the left, and inspect color-coded stash diffs on the right."
+/>
+
+## Saving a Stash
+
+The top composer bar lets you shelve uncommitted changes without leaving the view:
+1. Type an optional descriptive message (for example `WIP: refactor button focus ring`).
+2. Keep **Untracked (`-u`)** checked (default: `true`) to include newly created untracked files, or uncheck it to stash tracked changes only.
+3. Click **Save Stash** or press `Enter`. If the stash command fails (for example when the working tree has nothing to save), your typed message is preserved so you never lose it.
+
+## Inspecting & Managing Stash Entries
+
+Each stash card on the left lists its `stash@{N}` reference, relative timestamp, and message. Click any card header to load its virtualized diff preview on the right (with `+additions` / `-deletions` stats and a **Copy** diff button).
+
+Four inline actions appear on every stash card:
+
+| Action | Behavior |
+| :--- | :--- |
+| **Apply** | Applies the stash patch onto the focused working tree while keeping the stash entry in the list (`git stash apply`). |
+| **Pop** | Applies the stash patch and removes the entry if application succeeds (`git stash pop`). |
+| **Worktree** | Opens the **Add Worktree** modal pre-configured to spin this stash out into a brand-new linked Git worktree — letting you continue that experiment in parallel without disturbing your current branch (see [Worktree Spin-Out & Seeding](/branches-worktrees/spin-out-and-seeding/)). |
+| **Drop** | Permanently deletes the stash entry (`git stash drop`) after a confirmation dialog. |
+
+<Aside type="tip">
+  Need to stash or pop changes across *multiple* submodules at once? Use **Fleet → Stash Changes** / **Pop Stash** (see [Fleet Operations](/automation/fleet-operations/)) or the built-in **Safe Refresh with Stash** [Workflow Pipeline](/automation/workflow-pipelines/).
+</Aside>

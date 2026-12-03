@@ -1,0 +1,73 @@
+---
+title: Visual Interactive Rebase & Git Bisect
+description: Rewrite, reorder, squash, fixup, reword, or drop commits with --update-refs stacked-branch awareness in a non-TTY modal, and track regressions with a visual git bisect banner and 1-click submodule drill-down.
+sidebar:
+  order: 8
+---
+
+import DocShot from '@components/DocShot.astro';
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+SubFlow v4.0 brings two of Git's most powerful history-engineering workflows directly into the **History** tab (`Ctrl+3`)—eliminating terminal editor friction and adding first-class submodule awareness.
+
+---
+
+## Visual Interactive Rebase (`--update-refs`)
+
+Right-click any commit in the [Commit Graph](/git-workflows/history-and-graph/) and choose **Interactive Rebase from Here...** (rebases `<sha>..HEAD`) or **Interactive Rebase from Root...** (rebases `--root`, also available from the Command Palette `Ctrl+K`).
+
+<DocShot
+  id="26-interactive-rebase-modal"
+  alt="SubFlow Visual Interactive Rebase modal showing reorderable commits with Pick/Reword/Squash/Fixup/Drop/Edit selectors, inline message editor, stacked branch pills, and --update-refs checkbox"
+  caption="Visual Interactive Rebase modal displaying oldest-to-newest replay order, per-row actions, inline Reword/Squash message editor, and stacked --update-refs branch pills."
+/>
+
+### Editing Your Rebase Plan
+
+- **Reorder Commits**: Use the **`↑`** and **`↓`** buttons on any row to reorder commits cleanly (displayed in Git's replay order, oldest → newest).
+- **Per-Commit Actions**: Pick **`Pick`**, **`Reword`**, **`Squash`**, **`Fixup`**, **`Drop`**, or **`Edit`** from each row's action dropdown. Rows tint semantically (violet for `Squash`/`Fixup`, amber for `Reword`/`Edit`, red for `Drop`).
+- **Inline Message Editor**: Choosing **`Reword`** or **`Squash`** reveals an **Edit msg** button that expands an inline multi-line commit message editor right beneath the row—no terminal editor ever launches.
+- **Stacked Branches (`--update-refs`)**: SubFlow automatically discovers intermediate local branches pointing to commits inside the rebase range and shows them as violet **Stacked refs** pills. Keeping **Update stacked branches (`--update-refs`)** checked rewrites all stacked branch refs together in one rebase. *(Automatically disabled with a tooltip when rebasing from `--root`, where Git does not support `--update-refs`.)*
+- **Worktree Lock Guard**: If any stacked branch is currently checked out in another linked Git worktree, SubFlow displays a red **Worktree lock warning** listing the locked branches and prevents a doomed `--update-refs` run until you uncheck `--update-refs` or switch those worktrees.
+- **Autostash (`--autostash`)**: Optional checkbox to automatically stash dirty working-tree changes before starting and pop them afterward.
+
+### Non-TTY Execution & Post-Rebase Stack Push
+
+SubFlow executes `git rebase -i` completely non-interactively by pointing `GIT_SEQUENCE_EDITOR` and `GIT_EDITOR` at its own fast-path internal helper binary (`<subflow> --internal-rebase-seq` / `--internal-rebase-msg`), with temporary todo/message queues cleaned up automatically in the OS temp directory.
+
+- **On Conflict**: SubFlow closes the modal and opens [Conflict Resolver](/git-workflows/conflict-resolver/) with **Continue Rebase** / **Abort Rebase** controls.
+- **On `Edit` Pause**: SubFlow pauses cleanly so you can amend files and click **Continue Rebase** when ready.
+- **On Completion with Stacked Branches**: The modal transitions to a green completion summary listing every updated stacked branch with a remote input (default `origin`) and a one-click **`Push Stack (--force-with-lease)`** button showing per-branch push status badges.
+
+---
+
+## Visual `git bisect` & Submodule Culprit Drill-Down
+
+Find the exact commit that introduced a regression without leaving the **History** tab. Right-click a known-good commit in the graph and click **Start Bisect (Bad: HEAD, Good: here)**—or right-click any bad commit to choose **Mark as Bisect Bad (pick Good next)** and then pick a good ancestor.
+
+<DocShot
+  id="27-bisect-submodule-drilldown"
+  alt="SubFlow History tab showing the active Visual Git Bisect banner with culprit commit SHA, automated test command input, submodule pointer bump badge, 1-click Drill into Submodule Bisect button, and Rich History Filter Bar"
+  caption="Visual git bisect banner showing the culprit commit, automated test runner, 1-click Drill into Submodule Bisect when a gitlink bump caused the regression, and the collapsible Rich History Filter Bar."
+/>
+
+### Interactive & Automated Bisect Controls
+
+While a bisect session is active, a persistent banner appears at the top of the **History** tab showing:
+
+- **Live Progress**: Current `Testing <short_sha>` commit plus locale-independent `~N steps (M commits left)` telemetry parsed from `git rev-list --bisect-vars`.
+- **Manual Step Buttons**: Click **`Good`**, **`Bad`**, **`Skip`**, or **`Reset Bisect`** (restores your original branch/`HEAD`).
+- **`Sync submodules on step`**: When checked, SubFlow automatically runs `git submodule update --recursive` after every bisect checkout so submodules stay synchronized with each tested superproject commit.
+- **Automated Runner (`Auto-test command`)**: Type any build or test command (for example `cargo test --lib` or `npm test`) and click **Run Test**. SubFlow drives the bisect loop automatically (exit `0` → `Good`, `125` → `Skip`, `1–127` → `Bad`) while streaming live output to the **Foreach Output** panel with cancellation support.
+
+### 1-Click Submodule Bisect Drill-Down
+
+When bisect finishes and narrows the regression down to a commit in the superproject, SubFlow automatically inspects `git diff-tree --raw -r -z` on the culprit commit.
+
+If the culprit commit is a **mode-`160000` submodule gitlink bump** (for example `libs/core: 1111aaa → 9999fff`), the banner highlights a cyan **`SUBMODULE POINTER BUMP`** pill and a **`Drill into Submodule Bisect →`** primary button:
+
+<Steps>
+1. Click **`Drill into Submodule Bisect →`**.
+2. SubFlow automatically switches sidebar focus to that submodule (`libs/core`).
+3. SubFlow starts a fresh `git bisect` directly inside the submodule between the old gitlink SHA (`Good`) and new gitlink SHA (`Bad`) so you immediately pinpoint the exact upstream commit inside the submodule.
+</Steps>

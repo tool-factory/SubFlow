@@ -1,0 +1,476 @@
+{
+  "shots": [
+    {
+      "id": "01-welcome-hero",
+      "theme": "dark",
+      "file": "01-welcome-hero-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 152615
+    },
+    {
+      "id": "01-welcome-hero",
+      "theme": "light",
+      "file": "01-welcome-hero-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 108918
+    },
+    {
+      "id": "02-clone-modal-progress",
+      "theme": "dark",
+      "file": "02-clone-modal-progress-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 170195
+    },
+    {
+      "id": "02-clone-modal-progress",
+      "theme": "light",
+      "file": "02-clone-modal-progress-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 185323
+    },
+    {
+      "id": "03-workspace-overview-foreach-split",
+      "theme": "dark",
+      "file": "03-workspace-overview-foreach-split-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 219309
+    },
+    {
+      "id": "03-workspace-overview-foreach-split",
+      "theme": "light",
+      "file": "03-workspace-overview-foreach-split-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 187408
+    },
+    {
+      "id": "04-workflow-pipeline-stepper",
+      "theme": "dark",
+      "file": "04-workflow-pipeline-stepper-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 232305
+    },
+    {
+      "id": "04-workflow-pipeline-stepper",
+      "theme": "light",
+      "file": "04-workflow-pipeline-stepper-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 197564
+    },
+    {
+      "id": "05-command-palette-open",
+      "theme": "dark",
+      "file": "05-command-palette-open-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 227142
+    },
+    {
+      "id": "05-command-palette-open",
+      "theme": "light",
+      "file": "05-command-palette-open-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 241252
+    },
+    {
+      "id": "06-changes-split-word-diff",
+      "theme": "dark",
+      "file": "06-changes-split-word-diff-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 300500
+    },
+    {
+      "id": "06-changes-split-word-diff",
+      "theme": "light",
+      "file": "06-changes-split-word-diff-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 269135
+    },
+    {
+      "id": "07-changes-hunk-staging-unified",
+      "theme": "dark",
+      "file": "07-changes-hunk-staging-unified-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 285729
+    },
+    {
+      "id": "07-changes-hunk-staging-unified",
+      "theme": "light",
+      "file": "07-changes-hunk-staging-unified-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 260940
+    },
+    {
+      "id": "08-changes-stashes",
+      "theme": "dark",
+      "file": "08-changes-stashes-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 204468
+    },
+    {
+      "id": "08-changes-stashes",
+      "theme": "light",
+      "file": "08-changes-stashes-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 152501
+    },
+    {
+      "id": "09-changes-conflict-resolver",
+      "theme": "dark",
+      "file": "09-changes-conflict-resolver-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 259770
+    },
+    {
+      "id": "09-changes-conflict-resolver",
+      "theme": "light",
+      "file": "09-changes-conflict-resolver-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 230726
+    },
+    {
+      "id": "10-history-commit-graph",
+      "theme": "dark",
+      "file": "10-history-commit-graph-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 391862
+    },
+    {
+      "id": "10-history-commit-graph",
+      "theme": "light",
+      "file": "10-history-commit-graph-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 351341
+    },
+    {
+      "id": "11-history-reflog-timemachine",
+      "theme": "dark",
+      "file": "11-history-reflog-timemachine-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 347812
+    },
+    {
+      "id": "11-history-reflog-timemachine",
+      "theme": "light",
+      "file": "11-history-reflog-timemachine-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 303435
+    },
+    {
+      "id": "12-history-ref-compare",
+      "theme": "dark",
+      "file": "12-history-ref-compare-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 301720
+    },
+    {
+      "id": "12-history-ref-compare",
+      "theme": "light",
+      "file": "12-history-ref-compare-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 275326
+    },
+    {
+      "id": "13-blame-file-history-modal",
+      "theme": "dark",
+      "file": "13-blame-file-history-modal-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 237678
+    },
+    {
+      "id": "13-blame-file-history-modal",
+      "theme": "light",
+      "file": "13-blame-file-history-modal-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 229056
+    },
+    {
+      "id": "14-sync-bottom-up-cascade",
+      "theme": "dark",
+      "file": "14-sync-bottom-up-cascade-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 307829
+    },
+    {
+      "id": "14-sync-bottom-up-cascade",
+      "theme": "light",
+      "file": "14-sync-bottom-up-cascade-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 260503
+    },
+    {
+      "id": "15-sync-release-matrix",
+      "theme": "dark",
+      "file": "15-sync-release-matrix-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 297677
+    },
+    {
+      "id": "15-sync-release-matrix",
+      "theme": "light",
+      "file": "15-sync-release-matrix-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 252246
+    },
+    {
+      "id": "16-sync-compare-pointers",
+      "theme": "dark",
+      "file": "16-sync-compare-pointers-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 251706
+    },
+    {
+      "id": "16-sync-compare-pointers",
+      "theme": "light",
+      "file": "16-sync-compare-pointers-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 216471
+    },
+    {
+      "id": "17-health-audit-panel",
+      "theme": "dark",
+      "file": "17-health-audit-panel-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 323971
+    },
+    {
+      "id": "17-health-audit-panel",
+      "theme": "light",
+      "file": "17-health-audit-panel-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 275107
+    },
+    {
+      "id": "18-details-submodule-info",
+      "theme": "dark",
+      "file": "18-details-submodule-info-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 275921
+    },
+    {
+      "id": "18-details-submodule-info",
+      "theme": "light",
+      "file": "18-details-submodule-info-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 223840
+    },
+    {
+      "id": "19a-branches-list",
+      "theme": "dark",
+      "file": "19a-branches-list-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 290059
+    },
+    {
+      "id": "19a-branches-list",
+      "theme": "light",
+      "file": "19a-branches-list-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 247662
+    },
+    {
+      "id": "19b-worktrees-list",
+      "theme": "dark",
+      "file": "19b-worktrees-list-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 275671
+    },
+    {
+      "id": "19b-worktrees-list",
+      "theme": "light",
+      "file": "19b-worktrees-list-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 230120
+    },
+    {
+      "id": "20-add-worktree-spinout-modal",
+      "theme": "dark",
+      "file": "20-add-worktree-spinout-modal-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 284957
+    },
+    {
+      "id": "20-add-worktree-spinout-modal",
+      "theme": "light",
+      "file": "20-add-worktree-spinout-modal-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 281189
+    },
+    {
+      "id": "21-fleet-code-search",
+      "theme": "dark",
+      "file": "21-fleet-code-search-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 293989
+    },
+    {
+      "id": "21-fleet-code-search",
+      "theme": "light",
+      "file": "21-fleet-code-search-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 244711
+    },
+    {
+      "id": "22-settings-modal",
+      "theme": "dark",
+      "file": "22-settings-modal-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 214336
+    },
+    {
+      "id": "22-settings-modal",
+      "theme": "light",
+      "file": "22-settings-modal-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 229567
+    },
+    {
+      "id": "23-workspace-high-contrast",
+      "theme": "hc",
+      "file": "23-workspace-high-contrast-hc.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 200838
+    },
+    {
+      "id": "24-topology-diamond-graph",
+      "theme": "dark",
+      "file": "24-topology-diamond-graph-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 233233
+    },
+    {
+      "id": "24-topology-diamond-graph",
+      "theme": "light",
+      "file": "24-topology-diamond-graph-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 194580
+    },
+    {
+      "id": "25-fleet-snapshots",
+      "theme": "dark",
+      "file": "25-fleet-snapshots-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 214794
+    },
+    {
+      "id": "25-fleet-snapshots",
+      "theme": "light",
+      "file": "25-fleet-snapshots-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 187091
+    },
+    {
+      "id": "26-interactive-rebase-modal",
+      "theme": "dark",
+      "file": "26-interactive-rebase-modal-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 239236
+    },
+    {
+      "id": "26-interactive-rebase-modal",
+      "theme": "light",
+      "file": "26-interactive-rebase-modal-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 249668
+    },
+    {
+      "id": "27-bisect-submodule-drilldown",
+      "theme": "dark",
+      "file": "27-bisect-submodule-drilldown-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 354186
+    },
+    {
+      "id": "27-bisect-submodule-drilldown",
+      "theme": "light",
+      "file": "27-bisect-submodule-drilldown-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 326619
+    },
+    {
+      "id": "28-syntax-split-diff-composer",
+      "theme": "dark",
+      "file": "28-syntax-split-diff-composer-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 252808
+    },
+    {
+      "id": "28-syntax-split-diff-composer",
+      "theme": "light",
+      "file": "28-syntax-split-diff-composer-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 260580
+    },
+    {
+      "id": "29-fleet-worktree-modal",
+      "theme": "dark",
+      "file": "29-fleet-worktree-modal-dark.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 245221
+    },
+    {
+      "id": "29-fleet-worktree-modal",
+      "theme": "light",
+      "file": "29-fleet-worktree-modal-light.png",
+      "width": 1800,
+      "height": 1080,
+      "bytes": 242024
+    }
+  ]
+}

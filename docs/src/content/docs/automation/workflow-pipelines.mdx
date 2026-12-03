@@ -1,0 +1,68 @@
+---
+title: Workflow Pipelines
+description: Chain conditional multi-step Foreach pipelines with Always, CleanOnly, DirtyOnly, and DetachedOnly step guards and a visual horizontal stepper.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+When a single Foreach command is not enough — for example fetching remotes, checking out tracked branches only on clean submodules, and pulling fast-forward — **Workflow Pipelines** chain ordered Foreach steps into one repeatable, condition-aware run.
+
+<DocShot
+  id="04-workflow-pipeline-stepper"
+  alt="SubFlow Workflow Pipeline horizontal stepper showing step statuses, pass/total ratios, condition summary, and per-step Split output"
+  caption="Workflow Pipeline stepper in the Output tab — click any step pill to inspect that step's condition, command, and per-submodule output."
+/>
+
+## Built-In Workflows
+
+SubFlow ships with **3** built-in multi-step pipelines available from the **Presets** dropdown (`MULTI-STEP WORKFLOWS`) and the **Command Palette** (`Ctrl+K`):
+
+| Workflow | Steps & Conditions | Purpose |
+| :--- | :--- | :--- |
+| **Sync Tracked Branches** | 1. `Fetch remotes` (`Always`, `git fetch --all --prune`)<br/>2. `Checkout tracked branch` (`Clean only`, `git checkout {tracked_branch}`, continue on failure)<br/>3. `Pull fast-forward` (`Clean only`, `git pull --ff-only`) | Safely updates clean submodules to their configured `.gitmodules` branches without disturbing dirty worktrees. |
+| **Safe Refresh with Stash** | 1. `Stash dirty changes` (`Dirty only`, `git stash push -u -m subflow-auto-stash`)<br/>2. `Fetch & pull` (`Always`, `git fetch --all --prune && git pull --ff-only`, continue on failure)<br/>3. `Restore stashes` (`Dirty only`, `git stash pop`) | Temporarily stashes uncommitted work on dirty submodules, updates the entire fleet, and pops stashes back on those same submodules. |
+| **Re-attach Detached Fleet** | 1. `Fetch remotes` (`Always`, `git fetch --all --prune`)<br/>2. `Re-attach detached HEADs` (`Detached only`, `git checkout {tracked_branch}`) | Fetches and moves detached submodules back onto their tracked branch while leaving already-attached submodules untouched. |
+
+## Step Conditions (`StepCondition`)
+
+Before each step runs, SubFlow filters the pipeline's target list against the step's condition:
+
+| Condition | Targets Included |
+| :--- | :--- |
+| **Always** | Every target selected for the pipeline. |
+| **Clean only** | Only targets with zero staged, unstaged, or untracked changes. |
+| **Dirty only** | Only targets that currently have uncommitted changes. |
+| **Detached only** | Only targets currently on a detached `HEAD`. |
+
+If no target matches a step's condition, that step is marked **Skipped** cleanly and the pipeline advances to the next step.
+
+## Failure Handling & Cancellation
+
+Each step defines two independent error controls:
+- **Stop on error** (sequential mode): Stops remaining targets *within* that step after the first non-zero exit code.
+- **Continue on step failure**: When unchecked (default), a failed step halts the pipeline and marks remaining steps as **Skipped**. When checked, the pipeline proceeds to the next step even if some targets failed in the current step.
+
+Clicking **■ Stop** in the Foreach bar cancels the active step and marks any remaining pending steps as **Cancelled**.
+
+## Visual Horizontal Stepper & Exports
+
+While a pipeline runs (and after it finishes), the **Output** tab renders a horizontal **Workflow Stepper Strip**:
+- Displays the violet pipeline name pill, total elapsed time, **Copy all steps**, and **Export ▾** (`Markdown` or `JSON` full pipeline report).
+- Each numbered step pill (`1. Fetch remotes 5/5 › 2. Checkout tracked branch ...`) shows a live status dot (`Pending`, `Running`, `OK`, `Failed`, `Skipped`, `Cancelled`) and its `passed/total` ratio.
+- Click any step pill at any time to inspect that step's **Condition**, expanded **Command**, and full Split/Combined terminal output (and the left sidebar updates its row glyphs `✓`/`×` to match the selected step).
+
+## Building Custom Workflows
+
+Open the **Multi-Step Workflows** editor from **Actions → Manage Workflows...**, **Presets → Manage workflows...**, or `Ctrl+K` (`Manage Multi-Step Workflows...`):
+- Create a new workflow (**+ New Workflow**) or customize an existing one.
+- Set the pipeline **Name** and **Description**.
+- Click **+ Add Step** to append steps, reorder steps up/down, or remove steps.
+- Configure each step's **Name**, **Command**, **Shell**, **Condition** (`Always`, `Clean only`, `Dirty only`, `Detached only`), **Parallel**, **Stop on error**, and **Continue on step failure**.
+- Click **Save Workflow** to persist it to `config.json`.
+
+<Aside type="tip">
+  Just like single Foreach commands, pipelines respect your sidebar checkboxes, saved `@groups`, **Include root**, and **Nested** toggles. Combine a `@core-team` group with **Sync Tracked Branches** to update a specific team slice in one click.
+</Aside>

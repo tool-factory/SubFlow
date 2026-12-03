@@ -1,0 +1,57 @@
+---
+title: Presets & Command History
+description: Use the 6 built-in Foreach presets, create custom reusable presets with confirmation guards, run single-submodule presets, and recall recent commands.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Open the **Presets** dropdown inside the Foreach Command Bar to access multi-step workflows, single-command presets, preset management, and your recent command history in one menu.
+
+## Six Built-In Presets
+
+SubFlow ships with 6 ready-to-use presets covering the most common daily submodule tasks:
+
+| Preset Name | Shell | Parallel | Confirm | Command |
+| :--- | :--- | :---: | :---: | :--- |
+| **Fetch All (`--prune`)** | `Direct git` | Yes | No | `git fetch --all --prune` |
+| **Short Status** | `Direct git` | Yes | No | `git status -sb` |
+| **Checkout Tracked Branch & Pull** | `Git Bash (sh)` | No (stop on error) | No | `git checkout {tracked_branch} && git pull --ff-only` |
+| **Pull (Fast-Forward Only)** | `Direct git` | Yes | No | `git pull --ff-only` |
+| **Last Commit Summary** | `Direct git` | Yes | No | `git log -1 --oneline --decorate` |
+| **! Reset Hard & Clean** | `Git Bash (sh)` | No (stop on error) | **Yes** | `git reset --hard && git clean -fd` |
+
+Selecting any preset populates the Foreach Command Bar's command text, shell mode, parallel/sequential toggle, stop-on-error setting, and confirmation guard so you can review targets before pressing `Ctrl+Enter` or clicking **Run**.
+
+<Aside type="caution" title="Destructive presets require confirmation">
+  Presets with **Confirm before run** enabled display a leading `!` in the menu and arm the amber `! confirm` badge in the Foreach bar. Running them opens a confirmation modal listing the target count before any destructive Git command is executed.
+</Aside>
+
+## Creating & Editing Custom Presets
+
+You can create presets in two ways:
+1. **Save current as preset...** (in the **Presets** dropdown): Opens the **Foreach Presets** editor modal pre-filled with your current command text, shell, parallel flag, and stop-on-error setting.
+2. **Manage presets...** (in the **Presets** dropdown): Opens the full **Foreach Presets** manager with a left list of all saved presets and a right-hand editor form:
+   - **Name** & **Description**
+   - **Command** (with full support for `{name}`, `{sm_path}`, `{displaypath}`, `{sha1}`, `{toplevel}`, `{tracked_branch}`)
+   - **Shell** (`Direct git`, `PowerShell`, `Git Bash (sh)`, `CMD`)
+   - **Parallel**, **Stop on error**, and **Confirm before run** checkboxes
+   - **Save Preset**, **+ New Preset**, and **Delete** buttons
+
+Deleting a built-in preset records its ID in `dismissed_builtins` inside `config.json` so SubFlow will not re-add it on future launches, while still automatically merging any newly introduced built-in presets in future SubFlow versions.
+
+## Running a Preset on a Single Submodule
+
+You do not need to change your sidebar checkboxes to run a preset against one specific submodule:
+1. Right-click any submodule row in the left sidebar.
+2. Hover **Run Preset Here** and click the preset you want.
+3. SubFlow runs that preset immediately against that single submodule (still honoring its **Confirm before run** guard if destructive).
+
+## Command History
+
+Every executed Foreach command is automatically appended to your persistent command history (deduplicated by command + shell, keeping the **50** most recent entries in `config.json`).
+
+- The **8** most recent commands appear under **RECENT COMMANDS** at the bottom of the **Presets** dropdown, prefixed with their shell tag (`[git]`, `[pwsh]`, `[sh]`, `[cmd]`).
+- Clicking any history entry loads both the command string and its saved shell back into the Foreach Command Bar.
+- Presets can also be searched and applied directly from the [Command Palette](/workspace/command-palette/) (`Ctrl+K`) under the `Preset` category.

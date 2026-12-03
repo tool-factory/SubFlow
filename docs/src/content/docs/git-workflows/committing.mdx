@@ -1,0 +1,69 @@
+---
+title: Committing, Amending & Templates
+description: Write commits with live 72-character subject counters, Ctrl+Enter submission, Amend with pushed-HEAD warnings, commit templates, and automatic parent pointer staging.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+Pinned directly below the Working Tree diff viewer in the **Changes** tab (`Ctrl+2`), the **Commit Composer** handles daily commits for both the root repository and any focused submodule—now enhanced in v4.0 with a deterministic **Conventional Commit Composer** and per-commit **`Sign (-S)`** / **`--no-verify`** toggles.
+
+## Writing & Submitting a Commit
+
+- Enter a single-line or multi-line commit message in the composer text area.
+- Watch the live **`N/72` subject-line counter** below the input. It turns **amber** whenever your first line exceeds Git's recommended `72`-character convention.
+- Toggle **`Sign (-S)`** to cryptographically sign the commit using your configured GPG/SSH key, or **`--no-verify`** (displays an amber **`Hooks bypassed`** warning pill) to skip `pre-commit`/`commit-msg` hooks when necessary.
+- Click **Commit** (or press `Ctrl+Enter` while the commit box is focused).
+- The **Commit** button activates once you have at least one staged change (or **Amend** is checked) and a non-empty message.
+
+## Deterministic Conventional Commit Composer (`Compose...`)
+
+Click **`Compose...`** in the Commit Composer footer (or run **Open Conventional Commit Composer...** from `Ctrl+K`) to construct clean, linted Conventional Commits with zero AI or network calls:
+
+<DocShot
+  id="28-syntax-split-diff-composer"
+  alt="SubFlow Conventional Commit Composer modal over a syntax-highlighted Split diff with type pills, auto-suggested scope, breaking toggle, live lint warnings, trailers, and preview"
+  caption="Conventional Commit Composer with 11 type pills, deterministic auto-scope inference, breaking flag, 50/72 subject linter, trailers editor, and live preview."
+/>
+
+- **Type Pills**: Pick from all 11 standard types (`feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `build`, `ci`, `style`, `revert`).
+- **Auto-Suggested Scope**: Automatically infers the most representative scope from your staged file paths (or the active submodule name) when opened, with an **Auto-suggest** button to recompute anytime.
+- **Breaking (`!`) & Live Linter**: Toggle breaking-change `!` notation and see live 50/72-character and trailing-period lint warnings (`lint_subject`) before inserting.
+- **Trailers Editor**: Add structured Git trailers such as `Co-authored-by`, `Refs`, or `Signed-off-by`, preview the exact formatted message, and click **Insert into Commit Box**.
+
+## Amending `HEAD` Safely
+
+Check **Amend** to update the latest commit on the focused repository:
+1. Checking **Amend** automatically loads the current `HEAD` commit message into the composer so you can edit it or add newly staged changes without retyping.
+2. The primary submit button switches from **Commit** to **Amend**.
+3. **Pushed-HEAD Warning**: If SubFlow detects that `HEAD` has already been pushed to its upstream branch, an amber **`HEAD already pushed`** pill appears immediately next to the Amend checkbox to remind you that rewriting `HEAD` will require a force-push (`--force-with-lease`).
+
+<Aside type="caution">
+  Amending a commit that has already been pushed changes its SHA. If you need to push an amended commit afterward, use **Push (`--force-with-lease`)** from the [Details](/submodules/details-and-config/) tab (`Ctrl+6`) rather than a blind force push.
+</Aside>
+
+## Commit Templates
+
+Use the **Templates** dropdown in the composer toolbar to insert a starter message in one click. SubFlow ships with **3** default templates:
+
+| Template Name | Body |
+| :--- | :--- |
+| **Feature (Conventional)** | `feat: ` |
+| **Bug Fix (Conventional)** | `fix: ` |
+| **Submodule Pointer Bump** | `chore(submodules): update submodule pointers` |
+
+You can add, edit, or delete custom commit templates anytime in **Settings (`Ctrl+,`) → Commit Templates** (see [Settings & Themes](/configuration/settings-and-themes/)).
+
+## Also Stage Pointer in Parent (Submodule Workflow)
+
+Whenever your current sidebar focus is a **submodule**, an extra checkbox appears automatically in the Commit Composer:
+
+- **`Also stage pointer in parent`**
+
+When checked, SubFlow commits inside the focused submodule and immediately runs `git add <submodule-path>` in its immediate parent repository so the parent gitlink pointer is staged and ready to commit.
+
+<Aside type="tip" title="Shipping nested submodules across multiple levels?">
+  For a single submodule, **Also stage pointer in parent** saves a round-trip. When you have commits across multiple submodules — or nested depth-2 submodules — use the **Bottom-Up Cascade** in the [Sync](/submodules/pointer-sync-and-cascade/) tab (`Ctrl+4`) to commit and bump pointers cleanly from leaves to root.
+</Aside>

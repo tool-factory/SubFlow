@@ -1,0 +1,264 @@
+---
+import { detectVersionFromPath, normalizeBaseUrl } from '@utils/versions';
+
+const baseUrl = normalizeBaseUrl(import.meta.env.BASE_URL || '/');
+const activeVersion = detectVersionFromPath(Astro.url.pathname, baseUrl);
+---
+
+<div
+  class="sf-search-wrap"
+  data-sf-search-root
+  data-base={baseUrl}
+  data-version-id={activeVersion.id}
+  data-version-label={activeVersion.label}
+  data-pagefind-ignore
+>
+  <button
+    type="button"
+    class="sf-search-trigger"
+    data-sf-search-open
+    aria-label="Search documentation"
+  >
+    <svg class="sf-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <circle cx="6.75" cy="6.75" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5" />
+      <line x1="10.4" y1="10.4" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </svg>
+    <span class="sf-search-placeholder">Search {activeVersion.label} docs…</span>
+    <kbd class="sf-search-kbd">Ctrl+K</kbd>
+  </button>
+
+  <dialog class="sf-search-dialog" data-sf-search-dialog aria-label="Full-text documentation search">
+    <div class="sf-search-modal">
+      <div class="sf-search-input-row">
+        <svg class="sf-search-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <circle cx="6.75" cy="6.75" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <line x1="10.4" y1="10.4" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          class="sf-search-input"
+          data-sf-search-input
+          placeholder={`Search SubFlow ${activeVersion.label} features, tabs, shortcuts…`}
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" class="sf-search-close" data-sf-search-close aria-label="Close search">
+          Esc
+        </button>
+      </div>
+
+      <div class="sf-search-scope-bar">
+        <button
+          type="button"
+          class="sf-scope-pill is-active"
+          data-sf-scope-btn="current"
+          aria-pressed="true"
+        >
+          Searching {activeVersion.label} only
+        </button>
+        <button
+          type="button"
+          class="sf-scope-pill"
+          data-sf-scope-btn="all"
+          aria-pressed="false"
+        >
+          All versions
+        </button>
+        <span class="sf-search-status" data-sf-search-status></span>
+      </div>
+
+      <div class="sf-search-results" data-sf-search-results>
+        <p class="sf-search-hint">Type to search across pages, headings, shortcuts, and modals.</p>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  interface PagefindSubResult {
+    title: string;
+    url: string;
+    excerpt: string;
+  }
+
+  interface PagefindResultData {
+    url: string;
+    excerpt: string;
+    meta?: { title?: string; version?: string };
+    sub_results?: PagefindSubResult[];
+  }
+
+  interface PagefindModule {
+    init?: () => Promise<void>;
+    search: (
+      query: string,
+      options?: { filters?: Record<string, string | string[]> }
+    ) => Promise<{ results: Array<{ data: () => Promise<PagefindResultData> }> }>;
+  }
+
+  function escapeHtml(raw: string): string {
+    return raw
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function wireVersionedSearch() {
+    const root = document.querySelector('[data-sf-search-root]') as HTMLElement | null;
+    if (!root || root.dataset.wired === 'true') return;
+    root.dataset.wired = 'true';
+
+    const base = root.dataset.base || '/';
+    const versionId = root.dataset.versionId || 'v3';
+    const versionLabel = root.dataset.versionLabel || 'v3.0';
+
+    const openBtn = root.querySelector('[data-sf-search-open]') as HTMLButtonElement | null;
+    const dialog = root.querySelector('[data-sf-search-dialog]') as HTMLDialogElement | null;
+    const closeBtn = root.querySelector('[data-sf-search-close]') as HTMLButtonElement | null;
+    const input = root.querySelector('[data-sf-search-input]') as HTMLInputElement | null;
+    const resultsEl = root.querySelector('[data-sf-search-results]') as HTMLElement | null;
+    const statusEl = root.querySelector('[data-sf-search-status]') as HTMLElement | null;
+    const scopeCurrentBtn = root.querySelector('[data-sf-scope-btn="current"]') as HTMLButtonElement | null;
+    const scopeAllBtn = root.querySelector('[data-sf-scope-btn="all"]') as HTMLButtonElement | null;
+
+    if (!openBtn || !dialog || !closeBtn || !input || !resultsEl || !statusEl) return;
+
+    let scopeAll = false;
+    let pagefindPromise: Promise<PagefindModule> | null = null;
+    let searchGen = 0;
+
+    async function loadPagefind(): Promise<PagefindModule> {
+      if (!pagefindPromise) {
+        const pfUrl = `${base}pagefind/pagefind.js`;
+        pagefindPromise = import(/* @vite-ignore */ pfUrl).then(async (mod: PagefindModule) => {
+          if (typeof mod.init === 'function') {
+            await mod.init();
+          }
+          return mod;
+        });
+      }
+      return pagefindPromise;
+    }
+
+    function openModal() {
+      if (!dialog!.open) {
+        dialog!.showModal();
+      }
+      input!.focus();
+      input!.select();
+      void loadPagefind().catch(() => {});
+    }
+
+    async function runSearch() {
+      const q = input!.value.trim();
+      const myGen = ++searchGen;
+
+      if (!q) {
+        statusEl!.textContent = '';
+        resultsEl!.innerHTML = `<p class="sf-search-hint">Type to search ${scopeAll ? 'all versions' : `SubFlow ${escapeHtml(versionLabel)}`}.</p>`;
+        return;
+      }
+
+      statusEl!.textContent = 'Searching…';
+      try {
+        const pf = await loadPagefind();
+        const opts = scopeAll ? {} : { filters: { version: [versionId] } };
+        const res = await pf.search(q, opts);
+        if (myGen !== searchGen) return;
+
+        const top = res.results.slice(0, 12);
+        const items = await Promise.all(top.map((r) => r.data()));
+        if (myGen !== searchGen) return;
+
+        statusEl!.textContent = `${res.results.length} match${res.results.length === 1 ? '' : 'es'}`;
+
+        if (items.length === 0) {
+          resultsEl!.innerHTML = `<p class="sf-search-hint">No matches for <code>${escapeHtml(q)}</code> in ${scopeAll ? 'any version' : escapeHtml(versionLabel)}.</p>`;
+          return;
+        }
+
+        const html = items
+          .map((item) => {
+            const title = escapeHtml(item.meta?.title || item.url);
+            const verBadge = escapeHtml(item.meta?.version || versionLabel);
+            const subs = (item.sub_results || [])
+              .filter((s) => s.url !== item.url)
+              .slice(0, 3);
+            const subsHtml = subs.length
+              ? `<ul class="sf-sub-results">${subs
+                  .map(
+                    (s) =>
+                      `<li><a href="${escapeHtml(s.url)}"><span class="sf-sub-title">${escapeHtml(s.title)}</span><span class="sf-sub-excerpt">${s.excerpt}</span></a></li>`
+                  )
+                  .join('')}</ul>`
+              : '';
+            return `
+              <article class="sf-result-card">
+                <a class="sf-result-head" href="${escapeHtml(item.url)}">
+                  <span class="sf-result-title">${title}</span>
+                  <span class="sf-result-ver">${verBadge}</span>
+                </a>
+                <p class="sf-result-excerpt">${item.excerpt}</p>
+                ${subsHtml}
+              </article>
+            `;
+          })
+          .join('');
+        resultsEl!.innerHTML = html;
+      } catch {
+        if (myGen !== searchGen) return;
+        statusEl!.textContent = 'Index unavailable';
+        resultsEl!.innerHTML =
+          '<p class="sf-search-hint">Pagefind index is generated on <code>npm run build</code>. Run <code>npm run build &amp;&amp; npm run preview</code> to test full-text search locally.</p>';
+      }
+    }
+
+    function setScope(all: boolean) {
+      scopeAll = all;
+      scopeCurrentBtn?.classList.toggle('is-active', !all);
+      scopeCurrentBtn?.setAttribute('aria-pressed', String(!all));
+      scopeAllBtn?.classList.toggle('is-active', all);
+      scopeAllBtn?.setAttribute('aria-pressed', String(all));
+      void runSearch();
+    }
+
+    openBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (ev) => {
+      if (ev.target === dialog) dialog.close();
+    });
+    scopeCurrentBtn?.addEventListener('click', () => setScope(false));
+    scopeAllBtn?.addEventListener('click', () => setScope(true));
+
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    input.addEventListener('input', () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        void runSearch();
+      }, 90);
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      const target = ev.target as HTMLElement | null;
+      const inEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+        ev.preventDefault();
+        if (dialog.open) dialog.close();
+        else openModal();
+      } else if (!inEditable && ev.key === '/' && !dialog.open) {
+        ev.preventDefault();
+        openModal();
+      }
+    });
+  }
+
+  wireVersionedSearch();
+  document.addEventListener('astro:after-swap', wireVersionedSearch);
+</script>

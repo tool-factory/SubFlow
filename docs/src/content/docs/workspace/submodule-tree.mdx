@@ -1,0 +1,88 @@
+---
+title: Submodule Tree & Groups
+description: Navigate nested submodules, read status dots and badges, filter and bulk-select targets, save reusable @groups, and use right-click context menus.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The left sidebar renders your root repository together with its entire recursive submodule hierarchy — including nested submodules (`depth >= 1`) drawn with vertical guide lines and expand/collapse chevrons (`›` / `▾`).
+
+## Focus vs. Target Selection
+
+SubFlow intentionally separates **clicking a row** from **checking a checkbox**:
+
+- **Focus (click row name or tag)**: Highlights the row with a 2px left indigo accent bar and updates the top breadcrumb. Focused tabs (**Changes**, **History**, **Details**, **Branches**) immediately inspect that repository or submodule.
+- **Target Selection (checkbox)**: Controls which submodules receive [Foreach Runner](/automation/foreach-runner/), [Workflow Pipelines](/automation/workflow-pipelines/), and [Fleet Operations](/automation/fleet-operations/).
+
+<Aside type="note" title="Fallback when nothing is checked">
+  If **no** submodule checkboxes are checked, Foreach and Fleet operations target all currently visible submodules matching your active sidebar search and filter pill (respecting the **Include root** and **Nested** scope toggles). Checking one or more boxes switches to explicit selection mode.
+</Aside>
+
+## Search & 5 Filter Pills
+
+At the top of the sidebar:
+- **Filter submodules...**: Case-insensitive live search matching submodule `id` (relative path), logical `name`, and current `branch` display name. Press `Esc` while focused (or click `×`) to clear. Parent nodes automatically stay visible whenever any nested descendant matches the filter.
+- **5 Filter Pills** with live counts:
+
+| Filter Pill | Matches |
+| :--- | :--- |
+| **All** | Every discovered submodule in the repository snapshot. |
+| **Dirty** | Submodules with at least one staged, unstaged, or untracked change. |
+| **Drift** | Submodules whose checked-out `HEAD` differs from the gitlink commit SHA recorded in their parent repository. |
+| **Detached** | Submodules currently on a detached `HEAD`. |
+| **Uninit** | Submodules declared in `.gitmodules` that have not yet been initialized on disk. |
+
+## Reading Status Dots, Badges & Run Glyphs
+
+Every submodule row summarizes its Git health in one compact line:
+
+| Status Dot Color | Right-Aligned Tag | Meaning |
+| :--- | :--- | :--- |
+| **Emerald (Green)** | `<branch>` | Clean working tree, synced with parent gitlink, attached to a branch. |
+| **Amber** | `M<count>` | Working tree has uncommitted changes (tooltip also notes if simultaneously drifted). |
+| **Violet** | `drift` | Clean working tree, but `HEAD` SHA differs from the parent's recorded gitlink SHA (`recorded → head`). |
+| **Cyan** | `<short-sha>` | Clean and synced, currently on a detached `HEAD`. |
+| **Red** | `conflict` | Submodule is in a merge conflict state. |
+| **Muted Gray** | `uninit` | Submodule is registered in `.gitmodules` but not initialized. |
+
+After running a Foreach command or Workflow step, an additional status glyph appears at the far right of each targeted row: `✓` (succeeded), `×` (failed), `…` (running), `·` (queued), or `—` (cancelled/skipped). Hover over any row for a full tooltip showing `id`, branch, and exact SHA drift details.
+
+## Saved `@groups`
+
+For monorepos with dozens of submodules, you can save reusable target sets scoped per repository (stored in your user `config.json`, never in the repo):
+
+1. Check the desired submodule boxes in the tree.
+2. Click the **`+ group`** pill that appears in the anchored sidebar footer.
+3. Name the group (for example `core-team` or `frontend`) and save.
+4. Click any violet **`@group-name`** pill at any time to immediately select its member submodules.
+5. Right-click a **`@group-name`** pill and select **Delete `@group-name`** to remove it.
+
+## Quick Selection & Foreach Scope Controls
+
+The bottom footer of the sidebar stays anchored even while scrolling large trees:
+- **Select**: One-click bulk helpers for `All` (all currently filtered submodules), `None` (clear checkboxes), `Dirty`, and `Drift`.
+- **Include root**: When checked, includes the root repository (`.` / `root`) alongside submodule targets in Foreach runs.
+- **Nested**: Checked by default (`true`). Uncheck to restrict Foreach runs to top-level (`depth == 0`) submodules only.
+
+## Context Menus (Right-Click)
+
+### Root Repository Row
+Right-clicking the root repository row provides quick access to:
+- **Refresh Repository**
+- **Sync All Submodule URLs**
+- **Branches & Worktrees...** / **+ Add Worktree...**
+- **Open in Explorer** / **Open in Terminal**
+
+### Submodule Row
+Right-clicking any submodule row opens targeted actions for that exact node:
+- **Update (`--init`)** / **Update (`--remote`)**
+- **Sync URL**
+- **Edit Tracking / URL...**
+- **Move / Relocate...**
+- **Deinit...** (when initialized)
+- **Branches & Worktrees...** / **+ Add Worktree...** (when initialized)
+- **Run Preset Here → `<preset>`** (runs any saved preset against that single submodule)
+- **Open in Explorer** / **Open in Terminal**
+- **Remove Submodule...** (for direct root-level submodules, red confirmation flow)

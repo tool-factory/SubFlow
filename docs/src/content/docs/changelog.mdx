@@ -1,0 +1,51 @@
+---
+title: Changelog & Release Notes
+description: Release notes and capability summary for SubFlow v0.1.0.
+---
+
+import FeatureMatrix from '@components/FeatureMatrix.astro';
+import { Badge } from '@astrojs/starlight/components';
+
+SubFlow keeps your repositories completely clean (zero dotfiles injected — all preferences, groups, and snapshots live in user config storage).
+
+---
+
+## Capability Matrix
+
+<FeatureMatrix />
+
+---
+
+## v0.1.0 — Initial Public Release <Badge text="Latest" variant="tip" />
+
+**Workspace Tabs:** 8 (`Ctrl+1` through `Ctrl+8`) + Multi-Repo Tab Bar (`Ctrl+T` / `Ctrl+W` / `Ctrl+Tab`) · **Themes:** 3 WCAG AA palettes · **Modals & Overlays:** 28
+
+### Workspace, Multi-Repo Tabs & Shortcuts
+- **Recursive Submodule Tree**: Hierarchical navigation with 5 filter pills (`All`, `Dirty`, `Drift`, `Detached`, `Uninit`), multi-selection checkboxes, and locally persisted `@groups`.
+- **Multi-Repo Workspace Tab Bar (`WorkspaceSession`)**: Open multiple repositories and linked worktrees concurrently with isolated per-tab execution/event routing, persistent tab restoration (`open_tabs`), middle-click close, and top-bar **`↗`** new-tab launching.
+- **Custom Keyboard Shortcut Recorder (`ShortcutRegistry`)**: Rebind all 19 global/workspace actions in Settings (`Ctrl+,`) with conflict protection, per-row unbind, and one-click **Reset Defaults**, reflected live across the toolbar and Command Palette (`Ctrl+K`).
+- **Dual CLI Launch Handoff**: Supports both subcommand-first (`subflow open/diff/conflicts/worktree <path>`) and flag-after-path (`subflow <path> [--tab <name>] [--diff <file>] [--conflicts] [--worktrees]`) invocations.
+- **Live Filesystem Watcher**: Debounced workspace & linked-worktree `.git` watching with automatic pause during active runs and mutations.
+
+### Foreach Automation & Pipelines
+- **Visual Foreach Runner (`Ctrl+1`)**: Parallel or sequential execution across 4 shells (`git`, `pwsh`, `sh`, `cmd`), 6 template variables (`{name}`, `{sm_path}`, `{displaypath}`, `{sha1}`, `{toplevel}`, `{tracked_branch}`), Dry Run, cancellation, Re-run Failed, 6 built-in presets, 50-entry history, and conditional multi-step Workflow Pipelines.
+
+### Code Review, Diffs, Rebase & Bisect
+- **Virtualized Syntax-Highlighted Diff Viewer (`Ctrl+2`)**: 11-language pure-Rust syntax highlighting, unified & side-by-side split diffs, intra-line word diff, hunk/line staging & discard, **`Ignore WS (-w)`**, **`Context (3 | 10 | Full)`**, and inline **`Ctrl+F` Diff Search**.
+- **Commit & PR Composers**: Amend, reusable templates, `-S` / `--no-verify`, **`Conventional Commit Composer`** modal (type pills, auto-scope, breaking `!`, 50/72 lint, trailers), Interactive Stashes, and **`Generate PR Summary`** Markdown modal in `History → Compare`.
+- **Visual Commit Graph, Reflog & Blame (`Ctrl+3`)**: Multi-lane branch graph with `--all` toggle, rich filter bar (`Author`, `Since`, `Until`, `Path`, `Pickaxe -S`), Cherry-Pick, Revert, Reset (`Soft`/`Mixed`/`Hard`), Reflog Time-Machine, and Blame (`-w`) / File History (`--follow`).
+- **Visual Interactive Rebase (`--update-refs`)**: Non-TTY reorder, `Pick | Reword | Squash | Fixup | Drop | Edit`, inline message editor, stacked-branch pills, locked-worktree warnings, `--autostash`, `--root` support, and post-rebase **`Push Stack (--force-with-lease)`**.
+- **Visual `git bisect` & Submodule Drill-Down**: Persistent banner with `Good`/`Bad`/`Skip`/`Reset`, `Sync submodules on step`, streaming automated test runner, and 1-click **`Drill into Submodule Bisect →`**.
+- **3-Way Conflict Resolver**: Dedicated Conflicts sub-view resolving 3-way `diff3` text hunks (including custom `conflict-marker-size`), delete/modify, binary, and mode-`160000` submodule gitlink conflicts.
+
+### Submodule Sync, Topology, Snapshots & Health
+- **Bottom-Up Atomic Ship Cascade (`Ctrl+4`)**: Depth-ordered commit & push engine with strict preflight blockers, Dry Run preview, `--recurse-submodules=check` pushes, Release Matrix, Pre-Flight Gate, and Compare Pointers (`git diff --submodule=log`).
+- **Submodule Topology & Diamond-Skew DAG**: Zoomable/pannable layered Bezier graph visualizing nested trees and diamond skew across shared URLs with **1-Click Align Diamond**.
+- **Fleet Snapshots**: Freeze root + submodule SHA checkpoints into user config storage, diff live state, export/import validated JSON, and restore top-down with confirmation and read-only preflight safety checks.
+- **10-Check Health Audit (`Ctrl+5`)**: Parallel health checks including `DiamondVersionSkew`, `PrunableWorktree`, and `MissingGitLfsBinary` with safe batch remediations.
+
+### Worktrees, Fleet Search, Security & Large Repos
+- **Git Worktrees & Agent-Era Fleet Worktrees (`Ctrl+7`)**: Add (with auto-branching submodules, spin-out, and ignored-file seeding), Switch, Lock/Unlock, Move, Recycle, Remove (with unpushed-submodule safety guard), Sweep Merged, per-repo setup hooks (`SUBFLOW_WORKTREE_PATH`, `SUBFLOW_MAIN_REPO_PATH`, `SUBFLOW_BRANCH`), and batch **Fleet Worktrees**.
+- **Fleet Code Search (`Ctrl+8`)**: Parallel 8-worker `git grep` across root and initialized submodules with `Case`, `Regex`, `Selected Only`, cancellation, and jump-to-editor / Blame.
+- **Enterprise Security & Large Repos (`Ctrl+6`)**: Lazy & batch GPG/SSH commit signature badges, local Git Hooks Inspector, Partial Clones (`blob:none`, `tree:0`), Sparse-Checkout cone picker, Git LFS Pull/Prune, and `.patch` / `git am` / `.bundle` workflows.
+- **3 WCAG AA Themes & Structured Exports**: **Obsidian Dark**, **Crisp Light**, and **High Contrast** themes, `80–160%` live zoom, and Markdown/JSON report exporters.

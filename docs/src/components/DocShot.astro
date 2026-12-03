@@ -1,0 +1,84 @@
+---
+export interface Props {
+  id: string;
+  alt: string;
+  caption?: string;
+  version?: string;
+  lightVariant?: boolean;
+  highContrast?: boolean;
+  width?: number;
+  height?: number;
+}
+
+const {
+  id,
+  alt,
+  caption,
+  version = 'v0.1',
+  lightVariant = true,
+  highContrast = false,
+  width = 1800,
+  height = 1080,
+} = Astro.props;
+
+const rawBase = import.meta.env.BASE_URL || '/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+const prefix = `${base}screenshots/${version}/${id}`;
+---
+
+<figure class="doc-shot">
+  <button
+    type="button"
+    class="doc-shot-trigger"
+    data-doc-shot-zoom
+    data-caption={caption || alt}
+    aria-label={`Zoom screenshot: ${alt}`}
+  >
+    {
+      highContrast ? (
+        <img
+          class="doc-shot-single"
+          src={`${prefix}-hc.png`}
+          alt={alt}
+          width={width}
+          height={height}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : lightVariant ? (
+        <>
+          <img
+            class="doc-shot-dark"
+            src={`${prefix}-dark.png`}
+            alt={`${alt} (Obsidian Dark)`}
+            width={width}
+            height={height}
+            loading="lazy"
+            decoding="async"
+          />
+          <img
+            class="doc-shot-light"
+            src={`${prefix}-light.png`}
+            alt={`${alt} (Crisp Light)`}
+            width={width}
+            height={height}
+            loading="lazy"
+            decoding="async"
+          />
+        </>
+      ) : (
+        <img
+          class="doc-shot-single"
+          src={`${prefix}-dark.png`}
+          alt={alt}
+          width={width}
+          height={height}
+          loading="lazy"
+          decoding="async"
+        />
+      )
+    }
+    <span class="doc-shot-zoom-badge" aria-hidden="true">Click to zoom</span>
+  </button>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

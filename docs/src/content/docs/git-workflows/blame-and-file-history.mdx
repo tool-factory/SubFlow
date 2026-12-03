@@ -1,0 +1,53 @@
+---
+title: Blame & File History
+description: Inspect line-by-line git blame with whitespace-ignore (-w), trace rename-aware file history (--follow), jump directly into History commits, and open lines in your external editor.
+sidebar:
+  order: 7
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import DocShot from '@components/DocShot.astro';
+
+The **Blame & File History** modal lets you investigate who wrote a line, why it changed, and how a file evolved across renames — without losing your place in the workspace.
+
+<DocShot
+  id="13-blame-file-history-modal"
+  alt="SubFlow Blame and File History modal displaying line-by-line clickable commit SHA badges, author names, dates, line numbers, code content, and Ignore whitespace toggle"
+  caption="Blame & File History modal — clickable commit SHAs jump directly to that commit in History; double-clicking any code line opens it in your configured external editor."
+/>
+
+## Where to Open It
+
+You can launch the **Blame & File History** inspector from anywhere you review files:
+- **Changes tab (`Ctrl+2`) — File List**: Click the compact **`B`** (Blame) or **`H`** (File History `--follow`) buttons on any tracked file row.
+- **Changes tab (`Ctrl+2`) — Diff Header**: Click **Blame** or **History** in the diff viewer toolbar.
+- **History tab (`Ctrl+3`) — Commit File Chips**: Right-click any changed file chip and choose **Blame File** or **File History (`--follow`)**, or click the inline **Blame** / **File History** buttons when a single file chip is selected.
+
+## Line-by-Line Blame Mode
+
+The default **Blame** segment renders a virtualized monospace table optimized for large source files:
+
+| Column | Details |
+| :--- | :--- |
+| **Commit SHA** | Clickable short-SHA button for the first line of each contiguous commit block (subsequent lines from the same commit show a quiet `·` dot to reduce visual clutter). Uncommitted local edits display an amber `uncomm.` pill. Hover any SHA to read the full SHA and commit subject. |
+| **Author & Date** | Author name and `YYYY-MM-DD` commit date (or `uncommitted`), automatically hidden on narrow viewports (`< 560px`) to keep code readable. |
+| **Line Number** | Right-aligned 1-based line number gutter. |
+| **Code Content** | Monospace source line. **Double-click any code line** to open that exact file and line number in your configured external editor! |
+
+- **Ignore whitespace (`-w`)**: Check **Ignore whitespace (`-w`)** in the modal toolbar to re-run `git blame -w` so pure indentation or formatting commits do not obscure the real author of a line.
+- **Jump to History**: Clicking any commit SHA button closes the modal, switches to **History → Commits** (`Ctrl+3`), selects that exact commit, and filters its diff directly to the inspected file.
+
+## Rename-Aware File History (`--follow`)
+
+Switch the modal's segmented control to **File History (`--follow`)** to browse every commit that touched the file across its entire history — including commits from before the file was moved or renamed (`git log --follow`):
+
+- Each card displays the commit's short SHA, up to 2 ref pills, relative timestamp, commit subject, and author.
+- Click any commit card to jump straight to that commit in **History** (`Ctrl+3`) with the file filter already applied.
+
+## Opening in an External Editor
+
+Click **Open in Editor** in the modal header to open the file, or **double-click** any line in Blame view to jump directly to that line number. Configure your preferred editor preset (VS Code, Cursor, Zed, JetBrains, or custom command template) in **Settings (`Ctrl+,`)** — see [Settings & Themes](/configuration/settings-and-themes/).
+
+<Aside type="tip">
+  Press `Esc` (or click **Close** / `×`) at any time to dismiss the Blame & File History modal and return immediately to your previous tab.
+</Aside>

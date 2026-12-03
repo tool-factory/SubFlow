@@ -1,0 +1,94 @@
+---
+title: Installation
+description: Prerequisites, building SubFlow from source with Cargo, launching with a repository path, and running the test suite.
+sidebar:
+  order: 1
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+SubFlow is a native Rust desktop application built on `eframe 0.37` and `egui 0.37`. It delegates all Git operations to your installed `git` CLI so your SSH keys, credential helpers, GPG signing, and `.gitconfig` rules work identically to the terminal.
+
+## Prerequisites
+
+| Requirement | Minimum / Notes |
+| :--- | :--- |
+| **Rust Toolchain** | Rust edition `2024` (`rustc` 1.85+ via `rustup`) and `cargo`. |
+| **Git** | Standard `git` CLI installed on `PATH` (on Windows, SubFlow also probes `C:\Program Files\Git\cmd\git.exe`, `C:\Program Files (x86)\Git\cmd\git.exe`, `%LOCALAPPDATA%\Programs\Git\cmd\git.exe`, and WinGet install paths automatically). |
+| **Optional Shells** | For [Foreach Runner](/automation/foreach-runner/) non-`Direct git` modes: `pwsh` (PowerShell 7+) or Windows `powershell.exe`, Git Bash (`sh.exe` / `/bin/sh`), and Windows `cmd.exe`. |
+
+<Aside type="tip">
+  SubFlow never flashes console windows on Windows (`CREATE_NO_WINDOW`) and configures `GIT_TERMINAL_PROMPT=0` with `GCM_INTERACTIVE=auto` so Git Credential Manager prompts work normally while background read-only probes never hang waiting for stdin.
+</Aside>
+
+## Build from Source
+
+<Steps>
+1. Open a terminal in the root of your local SubFlow checkout:
+   ```bash
+   cd subflow
+   ```
+
+2. Compile the optimized release binary:
+   <Tabs>
+     <TabItem label="Windows (PowerShell)">
+   ```powershell
+   cargo build --release
+   ```
+     </TabItem>
+     <TabItem label="macOS / Linux">
+   ```bash
+   cargo build --release
+   ```
+     </TabItem>
+   </Tabs>
+   The compiled binary is written to `target/release/subflow.exe` on Windows or `target/release/subflow` on macOS/Linux.
+
+3. Launch SubFlow directly, or pass an initial repository path as the first CLI argument:
+   <Tabs>
+     <TabItem label="Windows (PowerShell)">
+   ```powershell
+   # Open on the Welcome Hero screen
+   .\target\release\subflow.exe
+
+   # Open directly into a repository (or linked worktree)
+   .\target\release\subflow.exe C:\dev\my-monorepo
+   ```
+     </TabItem>
+     <TabItem label="macOS / Linux">
+   ```bash
+   # Open on the Welcome Hero screen
+   ./target/release/subflow
+
+   # Open directly into a repository (or linked worktree)
+   ./target/release/subflow ~/dev/my-monorepo
+   ```
+     </TabItem>
+   </Tabs>
+</Steps>
+
+## Verifying Your Local Build
+
+You can verify both code quality and the unit/UI test suite before deploying the binary:
+
+```bash
+cargo clippy --all-targets -- -D warnings
+cargo test --lib
+```
+
+## Configuration Storage (Zero Repo Dotfiles)
+
+SubFlow **never** writes metadata files (such as `.subflow.json`) into your Git repositories. All persistent state — recent repositories, saved `@groups`, custom presets, multi-step workflows, command history, commit templates, theme, zoom scale, external editor, and worktree copy patterns — is stored in a single OS-standard user configuration file:
+
+| OS | Default Path |
+| :--- | :--- |
+| **Windows** | `%APPDATA%\subflow\SubFlow\config\config.json` |
+| **macOS** | `~/Library/Application Support/dev.subflow.SubFlow/config.json` |
+| **Linux** | `~/.config/subflow/config.json` |
+
+Writes use atomic temp-file + `sync_all` + rename semantics, and corrupt JSON files are automatically backed up (`config.json.corrupt.<timestamp>.bak`) rather than silently overwritten. See [Configuration File](/configuration/config-file/) for the complete schema.
+
+## Next Steps
+
+- Walk through your first session in the [Quick Start](/getting-started/quick-start/) guide.
+- Learn how to open, recursively clone, or initialize repositories in [Opening, Cloning & Initializing Repositories](/getting-started/repositories/).

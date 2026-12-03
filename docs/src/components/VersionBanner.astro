@@ -1,0 +1,39 @@
+---
+import { getCollection } from 'astro:content';
+import {
+  buildTargetVersionUrl,
+  detectVersionFromPath,
+  LATEST_VERSION,
+} from '@utils/versions';
+
+const baseUrl = import.meta.env.BASE_URL || '/';
+const activeVersion = detectVersionFromPath(Astro.url.pathname, baseUrl);
+const isArchived = activeVersion.status !== 'latest';
+
+let latestHref = baseUrl;
+if (isArchived) {
+  const allDocs = await getCollection('docs');
+  const availableSlugs = new Set<string>(
+    allDocs.map((entry) => entry.id.replace(/\/index$/, '').replace(/^index$/, ''))
+  );
+  latestHref = buildTargetVersionUrl(
+    Astro.url.pathname,
+    LATEST_VERSION,
+    availableSlugs,
+    baseUrl
+  );
+}
+---
+
+{
+  isArchived && (
+    <div class="sf-version-banner" role="note" data-pagefind-ignore>
+      <span>
+        You are viewing archived documentation for <strong>SubFlow {activeVersion.label}</strong> ({activeVersion.tabs} workspace tabs).
+      </span>
+      <a href={latestHref} class="sf-version-banner-link">
+        Switch to latest ({LATEST_VERSION.label}) →
+      </a>
+    </div>
+  )
+}

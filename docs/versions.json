@@ -1,0 +1,12 @@
+{
+  "latest": "v0.1",
+  "versions": [
+    {
+      "id": "v0.1",
+      "label": "v0.1.0",
+      "prefix": "",
+      "status": "latest",
+      "tabs": 8
+    }
+  ]
+}
