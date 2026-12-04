@@ -17,6 +17,12 @@ use subflow::git::worktree::{
 };
 use subflow::watcher::{RepoWatcher, resolve_linked_git_dirs};
 
+/// Resolve symlinks / Windows 8.3 short names before normalizing, so equivalent paths compare equal.
+fn canonical_repo_key(path: &Path) -> std::path::PathBuf {
+    let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    normalize_repo_key(&resolved)
+}
+
 fn git(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
         .current_dir(dir)
@@ -220,9 +226,11 @@ fn test_worktree_lifecycle_with_recursive_submodule_init() {
         .iter()
         .find(|b| b.kind == BranchKind::Local && b.name == "feature/wt-test")
         .expect("worktree branch present");
+    // Canonicalize both sides: Windows CI `%TEMP%` uses 8.3 short names (`RUNNER~1`) while git
+    // reports long names (`runneradmin`); macOS resolves `/var` -> `/private/var`.
     assert_eq!(
-        wt_branch.worktree_path.as_deref().map(normalize_repo_key),
-        Some(normalize_repo_key(&add_res.path))
+        wt_branch.worktree_path.as_deref().map(canonical_repo_key),
+        Some(canonical_repo_key(&add_res.path))
     );
 
     // Lock, verify single-force refuses locked worktree, unlock, move, then remove

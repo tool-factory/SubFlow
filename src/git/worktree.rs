@@ -295,6 +295,13 @@ pub fn add_worktree(repo: &Path, opts: &AddWorktreeOptions) -> Result<AddWorktre
     })
 }
 
+/// Canonicalize an existing path (resolving symlinks and Windows 8.3 short names like `RUNNER~1`)
+/// before normalizing, falling back cleanly for non-existent/prunable paths.
+fn canonical_worktree_key(path: &Path) -> PathBuf {
+    let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    normalize_repo_key(&resolved)
+}
+
 /// Remove a linked worktree. Refuses removing the main worktree or the currently active `repo`.
 /// Passes double `--force` (`-f -f`) when `force_locked` is true (required by Git for locked worktrees).
 /// Automatically handles Git's submodule limitation (`working trees containing submodules cannot be
@@ -308,8 +315,8 @@ pub fn remove_worktree(
     if !repo.join(".git").exists() {
         return Err(GitError::NotARepo(repo.to_path_buf()));
     }
-    let target_key = normalize_repo_key(worktree_path);
-    if target_key == normalize_repo_key(repo) {
+    let target_key = canonical_worktree_key(worktree_path);
+    if target_key == canonical_worktree_key(repo) {
         return Err(GitError::InvalidCommand(
             "Cannot remove the currently active worktree. Switch to another worktree first.".into(),
         ));
@@ -318,7 +325,7 @@ pub fn remove_worktree(
     if let Ok(list) = list_worktrees(repo)
         && let Some(found) = list
             .iter()
-            .find(|w| normalize_repo_key(&w.path) == target_key)
+            .find(|w| canonical_worktree_key(&w.path) == target_key)
     {
         if found.is_main {
             return Err(GitError::InvalidCommand(
@@ -402,11 +409,11 @@ pub fn move_worktree(
         return Err(GitError::NotARepo(repo.to_path_buf()));
     }
     let folder = validate_single_folder_name(new_folder_name, "New folder name")?;
-    let target_key = normalize_repo_key(worktree_path);
+    let target_key = canonical_worktree_key(worktree_path);
     if let Ok(list) = list_worktrees(repo)
         && let Some(found) = list
             .iter()
-            .find(|w| normalize_repo_key(&w.path) == target_key)
+            .find(|w| canonical_worktree_key(&w.path) == target_key)
     {
         if found.is_main {
             return Err(GitError::InvalidCommand(
@@ -1457,14 +1464,14 @@ pub fn recycle_worktree(
         None => None,
     };
 
-    let target_key = normalize_repo_key(worktree_root);
-    if normalize_repo_key(main_repo) == target_key {
+    let target_key = canonical_worktree_key(worktree_root);
+    if canonical_worktree_key(main_repo) == target_key {
         return Err(GitError::InvalidCommand(
             "Cannot recycle the main worktree; only linked worktrees can be recycled.".into(),
         ));
     }
     if let Some(active) = active_repo_root
-        && normalize_repo_key(active) == target_key
+        && canonical_worktree_key(active) == target_key
     {
         return Err(GitError::InvalidCommand(
             "Cannot recycle the currently active repository worktree.".into(),
@@ -1474,7 +1481,7 @@ pub fn recycle_worktree(
     if let Ok(worktrees) = list_worktrees(main_repo)
         && let Some(wt) = worktrees
             .iter()
-            .find(|w| normalize_repo_key(&w.path) == target_key)
+            .find(|w| canonical_worktree_key(&w.path) == target_key)
     {
         if wt.is_main {
             return Err(GitError::InvalidCommand(
