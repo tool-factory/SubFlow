@@ -99,10 +99,44 @@ fn default_true() -> bool {
     true
 }
 
+#[cfg(windows)]
+fn expand_windows_short_path(path: &Path) -> Option<PathBuf> {
+    if !path.to_string_lossy().contains('~') {
+        return None;
+    }
+    if let Ok(canon) = std::fs::canonicalize(path) {
+        return Some(canon);
+    }
+    // Fall back to canonicalizing the nearest existing ancestor (e.g., deleted/prunable worktree inside %TEMP%).
+    let mut tail = Vec::new();
+    let mut cur = path;
+    while let Some(name) = cur.file_name() {
+        tail.push(name.to_os_string());
+        let Some(parent) = cur.parent() else {
+            break;
+        };
+        if let Ok(mut canon) = std::fs::canonicalize(parent) {
+            for comp in tail.into_iter().rev() {
+                canon.push(comp);
+            }
+            return Some(canon);
+        }
+        cur = parent;
+    }
+    None
+}
+
 /// Produce a canonical repo lookup key (stripping `\\?\` verbatim prefixes, normalizing separators
-/// and trailing slashes, and lowercasing on Windows).
+/// and trailing slashes, expanding Windows 8.3 short names when `~` is present, and lowercasing on Windows).
 pub fn normalize_repo_key(path: &Path) -> PathBuf {
-    let raw = path.to_string_lossy();
+    #[cfg(windows)]
+    let expanded = expand_windows_short_path(path);
+    #[cfg(windows)]
+    let effective = expanded.as_deref().unwrap_or(path);
+    #[cfg(not(windows))]
+    let effective = path;
+
+    let raw = effective.to_string_lossy();
     let stripped = raw
         .strip_prefix(r"\\?\")
         .or_else(|| raw.strip_prefix("//?/"))
@@ -1326,6 +1360,26 @@ mod tests {
                 AppConfig::snapshots_dir(),
                 cfg_path.parent().map(|p| p.join("snapshots"))
             );
+        }
+    }
+
+    #[test]
+    fn test_normalize_repo_key_expands_windows_short_paths_and_handles_missing() {
+        let missing = PathBuf::from("nonexistent_dir~1").join("sub_repo");
+        let norm_missing = normalize_repo_key(&missing);
+        assert!(norm_missing.to_string_lossy().contains("sub_repo"));
+
+        #[cfg(windows)]
+        {
+            let short = Path::new(r"C:\PROGRA~1");
+            let long = Path::new(r"C:\Program Files");
+            if short.exists() && long.exists() {
+                assert_eq!(normalize_repo_key(short), normalize_repo_key(long));
+                assert_eq!(
+                    normalize_repo_key(&short.join("deleted_child_wt")),
+                    normalize_repo_key(&long.join("deleted_child_wt"))
+                );
+            }
         }
     }
 }
