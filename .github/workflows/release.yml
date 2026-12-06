@@ -23,31 +23,37 @@ jobs:
             os: windows-latest
             target: x86_64-pc-windows-msvc
             bin: subflow.exe
+            ext: .exe
             archive: zip
           - asset_name: subflow-windows-arm64
             os: windows-11-arm
             target: aarch64-pc-windows-msvc
             bin: subflow.exe
+            ext: .exe
             archive: zip
           - asset_name: subflow-linux-x64
             os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             bin: subflow
+            ext: ''
             archive: tar.gz
           - asset_name: subflow-linux-arm64
             os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             bin: subflow
+            ext: ''
             archive: tar.gz
           - asset_name: subflow-macos-x64
             os: macos-15
             target: x86_64-apple-darwin
             bin: subflow
+            ext: ''
             archive: tar.gz
           - asset_name: subflow-macos-arm64
             os: macos-15
             target: aarch64-apple-darwin
             bin: subflow
+            ext: ''
             archive: tar.gz
 
     runs-on: ${{ matrix.os }}
@@ -84,7 +90,7 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked --target ${{ matrix.target }} --bin subflow
 
-      - name: Package Windows archive (.zip)
+      - name: Package Windows executable & archive (.exe + .zip)
         if: matrix.archive == 'zip'
         shell: pwsh
         run: |
@@ -94,9 +100,10 @@ jobs:
           Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" -Destination $stage
           Copy-Item "LICENSE", "README.md" -Destination $stage
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" -Destination "dist/${{ matrix.asset_name }}${{ matrix.ext }}"
           Compress-Archive -Path "$stage/*" -DestinationPath "dist/${{ matrix.asset_name }}.zip" -Force
 
-      - name: Package Unix archive (.tar.gz)
+      - name: Package Unix executable & archive (raw binary + .tar.gz)
         if: matrix.archive == 'tar.gz'
         shell: bash
         run: |
@@ -106,13 +113,17 @@ jobs:
           cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "${STAGE}/"
           chmod +x "${STAGE}/${{ matrix.bin }}"
           cp LICENSE README.md "${STAGE}/"
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.asset_name }}${{ matrix.ext }}"
+          chmod +x "dist/${{ matrix.asset_name }}${{ matrix.ext }}"
           tar -C "${RUNNER_TEMP}" -czf "dist/${{ matrix.asset_name }}.tar.gz" "${{ matrix.asset_name }}"
 
-      - name: Upload build artifact
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset_name }}
-          path: dist/${{ matrix.asset_name }}.${{ matrix.archive }}
+          path: |
+            dist/${{ matrix.asset_name }}.${{ matrix.archive }}
+            dist/${{ matrix.asset_name }}${{ matrix.ext }}
           if-no-files-found: error
 
   release:
